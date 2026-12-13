@@ -1,0 +1,3171 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PixelClar — Estudi Local de Redimensió d'Imatges</title>
+    <!-- Carreguem Tailwind CSS per a l'estil responsiu i modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tipografia Inter per a una llegibilitat òptima -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        indigo: {
+                            50: 'rgb(var(--brand-50) / <alpha-value>)',
+                            100: 'rgb(var(--brand-100) / <alpha-value>)',
+                            200: 'rgb(var(--brand-200) / <alpha-value>)',
+                            300: 'rgb(var(--brand-300) / <alpha-value>)',
+                            400: 'rgb(var(--brand-400) / <alpha-value>)',
+                            500: 'rgb(var(--brand-500) / <alpha-value>)',
+                            600: 'rgb(var(--brand-600) / <alpha-value>)',
+                            700: 'rgb(var(--brand-700) / <alpha-value>)',
+                            800: 'rgb(var(--brand-800) / <alpha-value>)',
+                            900: 'rgb(var(--brand-900) / <alpha-value>)',
+                            950: 'rgb(var(--brand-950) / <alpha-value>)',
+                        },
+                        blue: {
+                            50: 'rgb(var(--brand2-50) / <alpha-value>)',
+                            500: 'rgb(var(--brand2-500) / <alpha-value>)',
+                            600: 'rgb(var(--brand2-600) / <alpha-value>)',
+                            700: 'rgb(var(--brand2-700) / <alpha-value>)',
+                        },
+                        slate: {
+                            50: 'rgb(var(--neutral-50) / <alpha-value>)',
+                            100: 'rgb(var(--neutral-100) / <alpha-value>)',
+                            200: 'rgb(var(--neutral-200) / <alpha-value>)',
+                            300: 'rgb(var(--neutral-300) / <alpha-value>)',
+                            400: 'rgb(var(--neutral-400) / <alpha-value>)',
+                            500: 'rgb(var(--neutral-500) / <alpha-value>)',
+                            600: 'rgb(var(--neutral-600) / <alpha-value>)',
+                            700: 'rgb(var(--neutral-700) / <alpha-value>)',
+                            800: 'rgb(var(--neutral-800) / <alpha-value>)',
+                            900: 'rgb(var(--neutral-900) / <alpha-value>)',
+                            950: 'rgb(var(--neutral-950) / <alpha-value>)',
+                        }
+                    }
+                }
+            }
+        };
+        // Aplicar tema fosc automàticament si el sistema operatiu el té activat
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+    <style>
+        /* Variables de la paleta activa (per defecte: Maragda Studio i Pedra Càlida) */
+        :root {
+            --brand-50: 236 253 245;
+            --brand-100: 209 250 229;
+            --brand-200: 167 243 208;
+            --brand-300: 110 231 183;
+            --brand-400: 52 211 153;
+            --brand-500: 16 185 129;
+            --brand-600: 5 150 105;
+            --brand-700: 4 120 87;
+            --brand-800: 6 95 70;
+            --brand-900: 6 78 59;
+            --brand-950: 2 44 34;
+
+            --brand2-50: 240 253 250;
+            --brand2-500: 20 184 166;
+            --brand2-600: 13 148 136;
+            --brand2-700: 15 118 110;
+
+            --neutral-50: 250 250 249;
+            --neutral-100: 245 245 244;
+            --neutral-200: 231 229 228;
+            --neutral-300: 214 211 209;
+            --neutral-400: 168 162 158;
+            --neutral-500: 120 113 108;
+            --neutral-600: 87 83 78;
+            --neutral-700: 68 64 60;
+            --neutral-800: 41 37 36;
+            --neutral-900: 28 25 23;
+            --neutral-950: 12 10 9;
+        }
+        /* Fons de tauler d'escacs per visualitzar transparències PNG/WEBP */
+        .checkerboard {
+            background-color: rgb(var(--neutral-100));
+            background-image: 
+                linear-gradient(45deg, rgb(var(--neutral-300)) 25%, transparent 25%), 
+                linear-gradient(-45deg, rgb(var(--neutral-300)) 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, rgb(var(--neutral-300)) 75%), 
+                linear-gradient(-45deg, transparent 75%, rgb(var(--neutral-300)) 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+        }
+        .dark .checkerboard {
+            background-color: rgb(var(--neutral-950));
+            background-image: 
+                linear-gradient(45deg, rgb(var(--neutral-800)) 25%, transparent 25%), 
+                linear-gradient(-45deg, rgb(var(--neutral-800)) 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, rgb(var(--neutral-800)) 75%), 
+                linear-gradient(-45deg, transparent 75%, rgb(var(--neutral-800)) 75%);
+        }
+        /* Barres de desplaçament discretes */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.7);
+        }
+        /* Icones d'informació (i) interactives en passar el ratolí */
+        .info-tip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 700;
+            font-style: italic;
+            font-family: Georgia, serif;
+            background-color: rgb(var(--brand-500) / 0.14);
+            color: rgb(var(--brand-600));
+            border: 1px solid rgb(var(--brand-500) / 0.35);
+            cursor: help;
+            flex-shrink: 0;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+        .dark .info-tip {
+            background-color: rgb(var(--brand-400) / 0.18);
+            color: rgb(var(--brand-300));
+            border-color: rgb(var(--brand-400) / 0.35);
+        }
+        .info-tip:hover, .info-tip:focus {
+            background-color: rgb(var(--brand-600));
+            color: #ffffff;
+            transform: scale(1.1);
+            outline: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+
+    <!-- CAPÇALERA SUPERIOR -->
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30 shadow-sm">
+        <div class="flex items-center gap-3">
+            <!-- Icona de l'aplicació -->
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="3" y="3" width="18" height="18" rx="3" />
+                    <path d="M9 3v18M3 9h18" stroke-opacity="0.4"/>
+                    <path d="M14 10l4 4m0-4v4h-4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white">PixelClar</h1>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">Estudi Local</span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Redimensionament d'alta precisió sense pèrdua de qualitat</p>
+            </div>
+        </div>
+
+        <!-- Indicador de Privacitat i Accions Ràpides -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 text-xs font-medium" title="Totes les imatges es processen a la memòria del teu navegador. Cap dada s'envia a internet.">
+                <svg class="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+                <span>100% Local · Privacitat Total</span>
+            </div>
+
+            <!-- Botó afegir imatges -->
+            <button type="button" onclick="document.getElementById('fileInput').click()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                </svg>
+                <span>Pujar Imatge</span>
+            </button>
+            <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
+
+            <!-- Botó pujar carpeta sencera (Mode Lot) -->
+            <button type="button" onclick="document.getElementById('folderInput').click()" class="px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 active:scale-95 text-indigo-700 dark:text-indigo-300 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Carrega totes les imatges d'una carpeta i les seves subcarpetes">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                </svg>
+                <span>Pujar Carpeta</span>
+            </button>
+            <input type="file" id="folderInput" webkitdirectory directory multiple class="hidden">
+
+            <!-- Botó obrir Manual d'Ús de l'aplicació -->
+            <button type="button" id="openManualBtn" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
+                <span>Manual d'Ús</span>
+            </button>
+
+            <!-- Selector de paleta de colors de la interfície -->
+            <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" data-tip="Tria la paleta de colors de la interfície: Maragda, Terracota, Borgonya, Oceà Petroli o Or Fotogràfic.">
+                <button type="button" data-palette="emerald" class="palette-swatch w-4 h-4 rounded-full ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-800 ring-emerald-600 transition transform hover:scale-110 cursor-pointer" style="background-color: #059669;" title="Maragda Studio"></button>
+                <button type="button" data-palette="terracotta" class="palette-swatch w-4 h-4 rounded-full opacity-75 hover:opacity-100 transition transform hover:scale-110 cursor-pointer" style="background-color: #ea580c;" title="Terracota i Coure"></button>
+                <button type="button" data-palette="rose" class="palette-swatch w-4 h-4 rounded-full opacity-75 hover:opacity-100 transition transform hover:scale-110 cursor-pointer" style="background-color: #e11d48;" title="Borgonya i Rubí"></button>
+                <button type="button" data-palette="cyan" class="palette-swatch w-4 h-4 rounded-full opacity-75 hover:opacity-100 transition transform hover:scale-110 cursor-pointer" style="background-color: #0e7490;" title="Oceà Petroli"></button>
+                <button type="button" data-palette="amber" class="palette-swatch w-4 h-4 rounded-full opacity-75 hover:opacity-100 transition transform hover:scale-110 cursor-pointer" style="background-color: #b45309;" title="Or Fotogràfic"></button>
+            </div>
+
+            <!-- Canvi de tema Clar / Fosc -->
+            <button type="button" id="themeToggle" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer" title="Canviar tema clar/fosc">
+                <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- CONTINGUT PRINCIPAL (3 COLUMNES EN ESCRIPTORI, APILAT EN MÒBIL) -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- COLUMNA ESQUERRA: CUA D'IMATGES CARREGADES -->
+        <aside class="w-full lg:w-64 xl:w-72 bg-white dark:bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 flex flex-col shrink-0">
+            <div class="p-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Imatges (<span id="fileCount">0</span>)</span>
+                <button type="button" id="clearAllBtn" class="text-xs text-rose-600 dark:text-rose-400 hover:underline hidden cursor-pointer">Netejar tot</button>
+            </div>
+
+            <!-- Zona d'arrossegar i deixar anar -->
+            <div id="dropZone" class="m-3 p-3.5 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 bg-slate-50/70 dark:bg-slate-800/40 text-center transition cursor-pointer flex flex-col items-center justify-center gap-1.5">
+                <svg class="w-7 h-7 text-indigo-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                <p class="text-xs font-medium text-slate-700 dark:text-slate-200">Arrossega imatges o una carpeta sencera</p>
+                <p class="text-[11px] text-slate-400">JPG, PNG, WEBP, BMP, GIF (Lots complets)</p>
+                <div class="flex items-center gap-1.5 mt-1 w-full" onclick="event.stopPropagation()">
+                    <button type="button" onclick="document.getElementById('fileInput').click()" class="flex-1 py-1.5 px-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition cursor-pointer">+ Imatges</button>
+                    <button type="button" onclick="document.getElementById('folderInput').click()" class="flex-1 py-1.5 px-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 hover:border-indigo-500 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 transition cursor-pointer">+ Carpeta</button>
+                </div>
+            </div>
+
+            <!-- Llista d'arxius -->
+            <div id="fileList" class="flex-1 overflow-y-auto px-3 pb-3 space-y-2 max-h-48 lg:max-h-none">
+                <!-- S'omple dinàmicament -->
+            </div>
+        </aside>
+
+        <!-- COLUMNA CENTRAL: VISOR INTERACTIU I COMPARADOR -->
+        <section class="flex-1 flex flex-col min-w-0 bg-slate-100/80 dark:bg-slate-950 relative">
+            
+            <!-- Barra superior del visor -->
+            <div class="px-4 py-2.5 bg-white/80 dark:bg-slate-900/80 backdrop-blur border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Previsualització en temps real</span>
+                    <span id="processingBadge" class="hidden text-[11px] px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 animate-pulse">Processant...</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span tabindex="0" class="info-tip" data-tip="Activa una cortina divisòria arrossegable sobre la imatge per comparar l'original (esquerra) amb el resultat processat (dreta).">i</span>
+                    <button type="button" id="toggleCompareBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer disabled:opacity-40" disabled>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V5m6 14V5M3 12h18"/>
+                        </svg>
+                        <span>Comparar Original / Resultat</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Àrea del llenç (Canvas) -->
+            <div id="previewContainer" class="flex-1 checkerboard flex items-center justify-center p-4 sm:p-6 overflow-hidden relative min-h-[300px] sm:min-h-[400px]">
+                
+                <!-- Estat buit inicial -->
+                <div id="emptyState" class="max-w-md text-center bg-white/95 dark:bg-slate-900/95 backdrop-blur p-6 sm:p-8 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800">
+                    <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-2">Comença pujant una imatge o carpeta</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-5 leading-relaxed">
+                        Redimensiona per percentatge o píxels sense perdre qualitat, ajusta els DPI, aplica millores de color o màscara d'aigua. Tot funciona localment al teu dispositiu.
+                    </p>
+                    <div class="space-y-2.5">
+                        <button type="button" onclick="document.getElementById('fileInput').click()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-500/20 transition cursor-pointer">
+                            Seleccionar Imatges de l'Ordinador
+                        </button>
+                        <button type="button" onclick="document.getElementById('folderInput').click()" class="w-full py-2.5 px-4 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                            </svg>
+                            <span>Seleccionar Carpeta Sencera (Processament per Lots)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Contenidor de la imatge renderitzada -->
+                <div id="canvasWrapper" class="hidden relative max-w-full max-h-full flex items-center justify-center shadow-2xl rounded-lg overflow-hidden border border-slate-300/80 dark:border-slate-700/80">
+                    <canvas id="previewCanvas" class="max-w-full max-h-[60vh] object-contain block"></canvas>
+                    
+                    <!-- Capa de comparació (Original) -->
+                    <div id="compareOverlay" class="hidden absolute inset-0 overflow-hidden pointer-events-none" style="clip-path: inset(0 50% 0 0);">
+                        <canvas id="originalCanvas" class="w-full h-full object-contain block"></canvas>
+                        <span class="absolute top-3 left-3 px-2 py-1 rounded bg-slate-900/80 text-white text-[10px] font-bold uppercase tracking-wider">Original</span>
+                    </div>
+                    <span id="resultBadge" class="hidden absolute top-3 right-3 px-2 py-1 rounded bg-indigo-600/90 text-white text-[10px] font-bold uppercase tracking-wider pointer-events-none">Resultat</span>
+                    
+                    <!-- Barra lliscant del comparador -->
+                    <div id="compareSliderLine" class="hidden absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.8)] cursor-ew-resize z-10" style="left: 50%;">
+                        <div class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white text-slate-900 shadow-lg flex items-center justify-center border border-slate-300">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l-3 3 3 3m8-6l3 3-3 3"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra inferior d'informació tècnica (Original vs Nova) -->
+            <div id="statsBar" class="hidden bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-4 py-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div class="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+                    <span class="text-slate-400 block text-[11px]">Mida Original</span>
+                    <span id="statOrigDim" class="font-semibold text-slate-700 dark:text-slate-200">—</span>
+                    <span id="statOrigSize" class="text-slate-500 ml-1">—</span>
+                </div>
+                <div class="bg-indigo-50/70 dark:bg-indigo-950/40 p-2.5 rounded-xl border border-indigo-200/70 dark:border-indigo-800/70">
+                    <span class="text-indigo-500 dark:text-indigo-400 block text-[11px]">Nova Mida</span>
+                    <span id="statNewDim" class="font-bold text-indigo-700 dark:text-indigo-300">—</span>
+                    <span id="statScalePct" class="text-indigo-600/80 dark:text-indigo-400 ml-1">(100%)</span>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+                    <span class="text-slate-400 block text-[11px]">Pes Estimat i Estalvi</span>
+                    <span id="statNewSize" class="font-bold text-slate-800 dark:text-white">—</span>
+                    <span id="statSavings" class="ml-1 font-semibold text-emerald-600 dark:text-emerald-400"></span>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+                    <span class="text-slate-400 block text-[11px]">Resolució i Format</span>
+                    <span id="statDpiFormat" class="font-semibold text-slate-700 dark:text-slate-200">300 DPI · JPG</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUMNA DRETA: PANELL DE CONFIGURACIÓ (ESTIL LIGHT IMAGE RESIZER) -->
+        <aside class="w-full lg:w-96 xl:w-[420px] bg-white dark:bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0">
+            
+            <!-- PROPOSTA D'AJUSTAMENT BÀSIC EN 1 CLIC (WEB ESTÀNDARD) -->
+            <div class="p-3 bg-gradient-to-r from-indigo-50/90 via-blue-50/80 to-indigo-50/90 dark:from-indigo-950/60 dark:via-slate-900 dark:to-indigo-950/60 border-b border-indigo-100 dark:border-indigo-900/70">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Ajustament Bàsic Recomanat</span>
+                        <span tabindex="0" class="info-tip" data-tip="Configuració ràpida pensada per a pàgines web, blogs, botigues online i enviaments ràpids: ajusta l'amplada a 1280 px mantenint la proporció, qualitat òptima del 85% i resolució estàndard de pantalla de 72 DPI.">i</span>
+                    </div>
+                    <span id="webPresetBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">Actiu</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="applyWebPresetBtn" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                        <span>Optimitzar per a Web (1280 px · 85%)</span>
+                    </button>
+                    <button type="button" id="resetOriginalPresetBtn" class="py-2 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium transition cursor-pointer" title="Tornar a la mida original (100%)">
+                        100%
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pestanyes de navegació d'eines -->
+            <div class="grid grid-cols-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900 p-1.5 gap-1">
+                <button type="button" data-tab="resize" class="tab-btn active py-2 px-2 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 transition cursor-pointer bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                    <span>Mida i DPI</span>
+                </button>
+                <button type="button" data-tab="effects" class="tab-btn py-2 px-2 rounded-lg text-xs font-medium flex flex-col items-center gap-1 transition cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                    <span>Millores</span>
+                </button>
+                <button type="button" data-tab="watermark" class="tab-btn py-2 px-2 rounded-lg text-xs font-medium flex flex-col items-center gap-1 transition cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    <span>Màscara</span>
+                </button>
+                <button type="button" data-tab="output" class="tab-btn py-2 px-2 rounded-lg text-xs font-medium flex flex-col items-center gap-1 transition cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+                    <span>Nom/Carpeta</span>
+                </button>
+            </div>
+
+            <!-- Contingut de les pestanyes (amb scroll propi) -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-5">
+
+                <!-- ========================================== -->
+                <!-- PESTANYA 1: MIDA, QUALITAT, COMPRESSIÓ I DPI -->
+                <!-- ========================================== -->
+                <div id="tab-resize" class="tab-panel space-y-5">
+                    
+                    <!-- DESPLEGABLE 1: TAMANY / ESCALA -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-1.5">
+                                <label for="sizePresetSelect" class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">1. Tamany i Redimensió</label>
+                                <span tabindex="0" class="info-tip" data-tip="Permet reduir o ampliar les dimensions de la imatge triant una mida predefinida (com Full HD o Web), un percentatge o píxels exactes.">i</span>
+                            </div>
+                            <span id="resamplingBadge" tabindex="0" class="info-tip !w-auto !h-auto !px-2 !py-0.5 !rounded !not-italic !font-sans text-[10px] font-semibold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border-0" data-tip="Algoritme de reescalat progressiu en múltiples passos: redueix la imatge gradualment per evitar vores dentades i conservar la màxima nitidesa original.">Alta Precisió Multi-pas</span>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Selecciona el tamany o percentatge (Desplegable)</label>
+                            <select id="sizePresetSelect" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="100" selected>100% — Mida Original (Sense canvi d'escala)</option>
+                                <option value="75">75% — Reducció lleugera</option>
+                                <option value="50">50% — Meitat de mida (Recomanat Web)</option>
+                                <option value="25">25% — Miniatura / Estalvi màxim</option>
+                                <option value="150">150% — Ampliació nítida</option>
+                                <option value="200">200% — Doble mida (2x)</option>
+                                <option value="1920px">Full HD (1920 px d'amplada)</option>
+                                <option value="1280px">HD / Web Estàndard (1280 px d'amplada)</option>
+                                <option value="1080px">Xarxes Socials (1080 px d'amplada)</option>
+                                <option value="800px">Correu Electrònic (800 px d'amplada)</option>
+                                <option value="custom">Personalitzat (Percentatge o Píxels)...</option>
+                            </select>
+                        </div>
+
+                        <!-- Percentatge directe -->
+                        <div class="pt-1">
+                            <div class="flex justify-between items-center mb-1">
+                                <div class="flex items-center gap-1.5">
+                                    <label for="percentInput" class="text-xs font-medium text-slate-600 dark:text-slate-300">Percentatge de Resize (%)</label>
+                                    <span tabindex="0" class="info-tip" data-tip="Escala proporcionalment la imatge. Per exemple, 50% redueix l'amplada i l'alçada a la meitat (ocupant una quarta part del pes en píxels).">i</span>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <input type="number" id="percentInput" min="1" max="500" value="100" class="w-20 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 text-right text-xs font-bold text-indigo-600 dark:text-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <span class="text-xs font-bold text-slate-500">%</span>
+                                </div>
+                            </div>
+                            <input type="range" id="percentSlider" min="5" max="250" value="100" class="w-full accent-indigo-600 cursor-pointer">
+                        </div>
+
+                        <!-- Dimensions exactes en píxels + Bloqueig relació d'aspecte -->
+                        <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2 pt-1">
+                            <div>
+                                <label for="widthInput" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Amplada (px)</label>
+                                <input type="number" id="widthInput" min="1" max="16000" placeholder="Auto" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+
+                            <!-- Botó Mantenir Relació d'Aspecte -->
+                            <button id="aspectLockBtn" type="button" class="p-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 transition cursor-pointer" title="Mantenir relació d'aspecte activat">
+                                <svg id="lockIconClosed" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                </svg>
+                                <svg id="lockIconOpen" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
+                                </svg>
+                            </button>
+
+                            <div>
+                                <label for="heightInput" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Alçada (px)</label>
+                                <input type="number" id="heightInput" min="1" max="16000" placeholder="Auto" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+
+                        <!-- Checkbox explícit de Relació d'Aspecte -->
+                        <div class="flex items-center justify-between pt-1">
+                            <label class="flex items-center gap-2 cursor-pointer select-none">
+                                <input type="checkbox" id="aspectRatioCheckbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+                                <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Mantenir la relació d'aspecte</span>
+                            </label>
+                            <span tabindex="0" class="info-tip" data-tip="Quan està activat (cadenat tancat), en canviar l'amplada es calcula automàticament l'alçada perquè la foto no s'estiri ni es deformi.">i</span>
+                        </div>
+                    </div>
+
+                    <!-- DESPLEGABLE 2: QUALITAT DE COMPRESSIÓ (%) I FORMAT -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                        <div class="flex items-center gap-1.5">
+                            <label for="qualityPresetSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">2. Qualitat i Compressió</label>
+                            <span tabindex="0" class="info-tip" data-tip="Controla el nivell de compressió del fitxer final. Valors entre 80% i 95% redueixen molt el pes en KB/MB mantenint una nitidesa visual gairebé idèntica a l'original.">i</span>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Percentatge de Qualitat (Desplegable)</label>
+                            <select id="qualityPresetSelect" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="1.00">100% — Sense pèrdua (Màxima qualitat original)</option>
+                                <option value="0.95" selected>95% — Qualitat Excel·lent (Recomanat)</option>
+                                <option value="0.90">90% — Alta qualitat (Òptim pes/nitidesa)</option>
+                                <option value="0.85">85% — Òptim Web (Equilibri ideal nitidesa/pes)</option>
+                                <option value="0.80">80% — Qualitat Equilibrada</option>
+                                <option value="0.70">70% — Compressió Web Standard</option>
+                                <option value="0.55">55% — Alta compressió (Arxiu lleuger)</option>
+                                <option value="0.35">35% — Compressió màxima (Mínim pes)</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5 pt-1">
+                            <div>
+                                <div class="flex items-center gap-1 mb-1">
+                                    <label for="formatSelect" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Format de Sortida</label>
+                                    <span tabindex="0" class="info-tip" data-tip="JPG: ideal per a fotografies. PNG: sense pèrdua i conserva transparències. WEBP: format web modern que ocupa fins a un 30% menys.">i</span>
+                                </div>
+                                <select id="formatSelect" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="original" selected>Mateix que l'original</option>
+                                    <option value="image/jpeg">JPEG (.jpg)</option>
+                                    <option value="image/png">PNG (.png sense pèrdua)</option>
+                                    <option value="image/webp">WEBP (.webp modern)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="qualityNumeric" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Ajust fi Qualitat (%)</label>
+                                <div class="relative">
+                                    <input type="number" id="qualityNumeric" min="10" max="100" value="95" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <span class="absolute right-3 top-2 text-xs text-slate-400 font-bold">%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RESOLUCIÓ EN DPI (CLICABLE) -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-1.5">
+                                <label class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">3. Resolució en DPI</label>
+                                <span tabindex="0" class="info-tip" data-tip="Punts per polzada gravats dins les metadades del fitxer: 72-96 DPI és l'estàndard per a pantalles i web; 300 DPI és la qualitat professional recomanada per a impremta i paper.">i</span>
+                            </div>
+                            <span class="text-[11px] text-slate-400">Metadades d'impressió</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-5 gap-1.5">
+                            <button type="button" data-dpi="72" class="dpi-btn py-2 px-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold hover:border-indigo-500 transition cursor-pointer">72</button>
+                            <button type="button" data-dpi="96" class="dpi-btn py-2 px-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold hover:border-indigo-500 transition cursor-pointer">96</button>
+                            <button type="button" data-dpi="150" class="dpi-btn py-2 px-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold hover:border-indigo-500 transition cursor-pointer">150</button>
+                            <button type="button" data-dpi="300" class="dpi-btn active py-2 px-1 rounded-xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-xs font-bold hover:border-indigo-500 transition cursor-pointer">300</button>
+                            <button type="button" data-dpi="600" class="dpi-btn py-2 px-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold hover:border-indigo-500 transition cursor-pointer">600</button>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400">Valor DPI personalitzat:</span>
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" id="dpiInput" min="36" max="2400" value="300" class="w-20 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2.5 py-1 text-right text-xs font-bold text-slate-800 dark:text-slate-100">
+                                <span class="text-xs font-semibold text-slate-500">DPI</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- PESTANYA 2: EFECTES BÀSICS DE MILLORA      -->
+                <!-- ========================================== -->
+                <div id="tab-effects" class="tab-panel hidden space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-1.5">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Millores d'Imatge i Color</h3>
+                            <span tabindex="0" class="info-tip" data-tip="Ajustos visuals en temps real per corregir la llum, revifar colors apagats, donar nitidesa o convertir la imatge a blanc i negre.">i</span>
+                        </div>
+                        <button id="resetEffectsBtn" type="button" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">Restablir valors</button>
+                    </div>
+
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-4">
+                        <!-- Brillantor -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-medium text-slate-700 dark:text-slate-300">Brillantor</span>
+                                    <span tabindex="0" class="info-tip" data-tip="Aclareix (>100%) o enfosqueix (<100%) tota la imatge de manera uniforme. 100% és el valor original.">i</span>
+                                </div>
+                                <span id="valBrightness" class="font-bold text-indigo-600 dark:text-indigo-400">100%</span>
+                            </div>
+                            <input type="range" id="brightnessSlider" min="20" max="200" value="100" class="w-full accent-indigo-600 cursor-pointer">
+                        </div>
+
+                        <!-- Contrast -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-medium text-slate-700 dark:text-slate-300">Contrast</span>
+                                    <span tabindex="0" class="info-tip" data-tip="Augmenta la diferència entre les zones fosques i les clares per donar més força i profunditat a la foto.">i</span>
+                                </div>
+                                <span id="valContrast" class="font-bold text-indigo-600 dark:text-indigo-400">100%</span>
+                            </div>
+                            <input type="range" id="contrastSlider" min="20" max="200" value="100" class="w-full accent-indigo-600 cursor-pointer">
+                        </div>
+
+                        <!-- Color / Saturació -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-medium text-slate-700 dark:text-slate-300">Intensitat de Color (Saturació)</span>
+                                    <span tabindex="0" class="info-tip" data-tip="Fa que els colors siguin més vius i intensos (>100%) o més suaus i apagats (<100%). A 0% elimina tot el color.">i</span>
+                                </div>
+                                <span id="valSaturate" class="font-bold text-indigo-600 dark:text-indigo-400">100%</span>
+                            </div>
+                            <input type="range" id="saturateSlider" min="0" max="200" value="100" class="w-full accent-indigo-600 cursor-pointer">
+                        </div>
+
+                        <!-- Nitidesa (Sharpen) -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-medium text-slate-700 dark:text-slate-300">Enfocament / Nitidesa extra</span>
+                                    <span tabindex="0" class="info-tip" data-tip="Realça els contorns i textures fines mitjançant un filtre de convolució. Molt útil després de reduir la mida d'una foto.">i</span>
+                                </div>
+                                <span id="valSharpen" class="font-bold text-indigo-600 dark:text-indigo-400">0%</span>
+                            </div>
+                            <input type="range" id="sharpenSlider" min="0" max="100" value="0" class="w-full accent-indigo-600 cursor-pointer">
+                        </div>
+
+                        <!-- Escala de grisos -->
+                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-medium text-slate-700 dark:text-slate-300">Escala de Grisos (Blanc i Negre)</span>
+                                <span id="valGrayscale" class="font-bold text-indigo-600 dark:text-indigo-400">0%</span>
+                            </div>
+                            <input type="range" id="grayscaleSlider" min="0" max="100" value="0" class="w-full accent-indigo-600 cursor-pointer">
+                        </div>
+
+                        <!-- Sèpia -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-medium text-slate-700 dark:text-slate-300">To Sèpia / Càlid</span>
+                                <span id="valSepia" class="font-bold text-indigo-600 dark:text-indigo-400">0%</span>
+                            </div>
+                            <input type="range" id="sepiaSlider" min="0" max="100" value="0" class="w-full accent-indigo-600 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <!-- Presets ràpids d'efectes -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="applyEffectPreset('auto')" class="py-2 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-500 text-xs font-semibold transition cursor-pointer">Millora Auto</button>
+                        <button type="button" onclick="applyEffectPreset('bw')" class="py-2 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-500 text-xs font-semibold transition cursor-pointer">Blanc i Negre</button>
+                        <button type="button" onclick="applyEffectPreset('vivid')" class="py-2 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-500 text-xs font-semibold transition cursor-pointer">Colors Vius</button>
+                    </div>
+
+                    <!-- Eliminació automàtica de fons (PNG transparent) -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">Treure Fons Automàticament</h4>
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">PNG</span>
+                                    <span tabindex="0" class="info-tip" data-tip="Detecta el color del fons (blanc, llis o uniforme) localment al navegador, el fa transparent i exporta automàticament en format PNG sense fons.">i</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Elimina el fons localment i exporta sense fons</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="removeBgEnabled" class="sr-only peer">
+                                <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                            </label>
+                        </div>
+
+                        <div id="removeBgControls" class="hidden space-y-3 pt-2 border-t border-slate-200 dark:border-slate-700">
+                            <div>
+                                <label for="removeBgModeSelect" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Mode de detecció</label>
+                                <select id="removeBgModeSelect" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="edges" selected>Automàtic intel·ligent (Vores exteriors)</option>
+                                    <option value="global">Color global (Inclou espais interiors / lletres)</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="font-medium text-slate-700 dark:text-slate-300">Tolerància de color</span>
+                                    <span id="valRemoveBgTolerance" class="font-bold text-indigo-600 dark:text-indigo-400">28%</span>
+                                </div>
+                                <input type="range" id="removeBgToleranceSlider" min="5" max="75" value="28" class="w-full accent-indigo-600 cursor-pointer">
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="font-medium text-slate-700 dark:text-slate-300">Suavitzat de vores</span>
+                                    <span id="valRemoveBgFeather" class="font-bold text-indigo-600 dark:text-indigo-400">2 px</span>
+                                </div>
+                                <input type="range" id="removeBgFeatherSlider" min="0" max="8" value="2" class="w-full accent-indigo-600 cursor-pointer">
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2 pt-0.5">
+                                <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Color de referència:</span>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" id="removeBgAutoColorBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white cursor-pointer">Auto</button>
+                                    <input type="color" id="removeBgColorInput" value="#ffffff" title="Triar color manual del fons" class="h-7 w-9 rounded border border-slate-300 dark:border-slate-600 bg-transparent cursor-pointer">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- PESTANYA 3: MÀSCARA D'AIGUA (WATERMARK)    -->
+                <!-- ========================================== -->
+                <div id="tab-watermark" class="tab-panel hidden space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Màscara d'Aigua</h3>
+                                <span tabindex="0" class="info-tip" data-tip="Incrusta una signatura de text o un logotip propi sobre la imatge (o en mosaic repetit) per protegir l'autoria abans de publicar-la.">i</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Protegeix les teves imatges amb text o logotip</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="wmEnabled" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </label>
+                    </div>
+
+                    <div id="wmControls" class="space-y-4 opacity-50 pointer-events-none transition-opacity">
+                        <!-- Selector Text vs Logotip -->
+                        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                            <button type="button" id="wmTypeTextBtn" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition cursor-pointer">Text</button>
+                            <button type="button" id="wmTypeImgBtn" class="py-1.5 px-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 transition cursor-pointer">Imatge / Logo</button>
+                        </div>
+
+                        <!-- Opcions de Text -->
+                        <div id="wmTextOptions" class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                            <div>
+                                <label for="wmTextInput" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Text de la marca d'aigua</label>
+                                <input type="text" id="wmTextInput" value="© Còpia Privada" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+                                    <input type="checkbox" id="wmBgCheckbox" checked class="w-4 h-4 rounded text-indigo-600">
+                                    <span>Fons fosc translúcid</span>
+                                </label>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs text-slate-500">Color:</span>
+                                    <input type="color" id="wmColorInput" value="#ffffff" class="h-7 w-9 rounded border border-slate-300 dark:border-slate-600 bg-transparent cursor-pointer">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="wmSizeSlider" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Mida del text</label>
+                                <input type="range" id="wmSizeSlider" min="2" max="14" value="4" class="w-full accent-indigo-600 cursor-pointer">
+                            </div>
+                        </div>
+
+                        <!-- Opcions de Logotip -->
+                        <div id="wmImgOptions" class="hidden bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                            <button type="button" onclick="document.getElementById('wmFileInput').click()" class="w-full py-2 px-3 rounded-xl border border-dashed border-indigo-400 bg-indigo-50/60 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-xs font-semibold hover:bg-indigo-100 transition cursor-pointer">
+                                Seleccionar Logotip (PNG/JPG)...
+                            </button>
+                            <input type="file" id="wmFileInput" accept="image/*" class="hidden">
+                            <p id="wmLogoStatus" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Cap logotip seleccionat</p>
+
+                            <div>
+                                <label for="wmLogoScaleSlider" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Escala del logotip (% amplada)</label>
+                                <input type="range" id="wmLogoScaleSlider" min="5" max="60" value="20" class="w-full accent-indigo-600 cursor-pointer">
+                            </div>
+                        </div>
+
+                        <!-- Opacitat i Posició -->
+                        <div class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="font-medium text-slate-700 dark:text-slate-300">Opacitat</span>
+                                    <span id="valWmOpacity" class="font-bold text-indigo-600 dark:text-indigo-400">75%</span>
+                                </div>
+                                <input type="range" id="wmOpacitySlider" min="10" max="100" value="75" class="w-full accent-indigo-600 cursor-pointer">
+                            </div>
+
+                            <div>
+                                <span class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Posició a la imatge</span>
+                                <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                                    <button type="button" data-pos="top-left" class="wm-pos-btn py-1.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer">Sup. Esq.</button>
+                                    <button type="button" data-pos="top-center" class="wm-pos-btn py-1.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer">Sup. Centre</button>
+                                    <button type="button" data-pos="top-right" class="wm-pos-btn py-1.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer">Sup. Dreta</button>
+                                    <button type="button" data-pos="center-left" class="wm-pos-btn py-1.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer">Centre Esq.</button>
+                                    <button type="button" data-pos="center" class="wm-pos-btn py-1.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer">Centre</button>
+                                    <button type="button" data-pos="center-right" class="wm-pos-btn py-1.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer">Centre Dreta</button>
+                                    <button type="button" data-pos="bottom-left" class="wm-pos-btn py-1.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer">Inf. Esq.</button>
+                                    <button type="button" data-pos="bottom-center" class="wm-pos-btn py-1.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer">Inf. Centre</button>
+                                    <button type="button" data-pos="bottom-right" class="wm-pos-btn active py-1.5 px-2 rounded-lg border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-bold cursor-pointer">Inf. Dreta</button>
+                                </div>
+                                <button type="button" data-pos="tiled" class="wm-pos-btn mt-1.5 w-full py-1.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-medium cursor-pointer">Mosaic repetit en diagonal</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- PESTANYA 4: CANVI DE NOM I CARPETA DESTÍ   -->
+                <!-- ========================================== -->
+                <div id="tab-output" class="tab-panel hidden space-y-4">
+                    
+                    <!-- Canviar el nom del fitxer -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                        <div class="flex items-center gap-1.5">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Canviar el Nom de l'Arxiu</h3>
+                            <span tabindex="0" class="info-tip" data-tip="Defineix com s'anomenaran els arxius resultants. Pots escriure un nom fix o utilitzar etiquetes automàtiques com [nom], [amplada] o [dpi].">i</span>
+                        </div>
+                        
+                        <div>
+                            <label for="customFilenameInput" class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Nom personalitzat (deixa-ho buit per usar el patró)</label>
+                            <input type="text" id="customFilenameInput" placeholder="Ex: foto_vacances_editada" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <div>
+                            <label for="namePatternSelect" class="block text-xs text-slate-500 dark:text-slate-400 mb-1">O tria una regla automàtica de nomenclatura</label>
+                            <select id="namePatternSelect" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100">
+                                <option value="[nom]_redim" selected>[nom_original]_redim</option>
+                                <option value="[nom]_[amplada]x[alçada]">[nom_original]_[amplada]x[alçada]</option>
+                                <option value="[nom]_[dpi]dpi">[nom_original]_[dpi]dpi</option>
+                                <option value="opt_[nom]">opt_[nom_original]</option>
+                                <option value="[nom]">Conservar el mateix nom original</option>
+                            </select>
+                        </div>
+
+                        <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                            <span class="text-slate-400 block text-[10px] uppercase font-bold">Resultat del nom:</span>
+                            <span id="previewFilename" class="font-mono font-semibold text-indigo-600 dark:text-indigo-400 break-all">imatge_redim.jpg</span>
+                        </div>
+                    </div>
+
+                    <!-- Desar a una carpeta de l'ordinador -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                        <div class="flex items-center gap-1.5">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Carpeta de Destinació</h3>
+                            <span tabindex="0" class="info-tip" data-tip="Permet vincular una carpeta del teu ordinador (en Chrome/Edge fora de visors incrustats) per desar-hi directament totes les imatges processades.">i</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            Selecciona una carpeta del teu ordinador per desar-hi directament les imatges processades (o utilitza el botó inferior per descarregar).
+                        </p>
+
+                        <button type="button" id="pickFolderBtn" class="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:border-indigo-500 dark:hover:border-indigo-400 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-2 transition cursor-pointer">
+                            <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                            </svg>
+                            <span>Triar Carpeta a l'Ordinador...</span>
+                        </button>
+
+                        <div id="selectedFolderBox" class="hidden p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-2 text-xs">
+                            <span id="selectedFolderName" class="font-semibold text-emerald-700 dark:text-emerald-300 truncate">Carpeta: —</span>
+                            <button type="button" id="clearFolderBtn" class="text-rose-600 dark:text-rose-400 hover:underline font-medium shrink-0 cursor-pointer">Desvincular</button>
+                        </div>
+
+                        <div id="folderNoticeBox" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/80 text-xs text-amber-800 dark:text-amber-200 space-y-2 leading-relaxed">
+                            <p id="folderNoticeText">Per seguretat del navegador, en aquest entorn les descàrregues van a la carpeta "Baixades".</p>
+                            <button type="button" id="openStandaloneBtn" class="hidden w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs transition cursor-pointer">
+                                Obrir en pestanya independent (Desbloquejar carpetes)
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- PEU D'ACCIÓ PRINCIPAL (DESAR / DESCARREGAR LOT) -->
+            <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900 space-y-2.5">
+                <!-- Barra de progrés de lots -->
+                <div id="batchProgressBox" class="hidden space-y-1.5 pb-1">
+                    <div class="flex justify-between text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
+                        <span id="batchProgressLabel">Processant...</span>
+                        <span id="batchProgressPct">0%</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div id="batchProgressBar" class="h-full bg-indigo-600 transition-all duration-150" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <!-- Botó principal de desat -->
+                <button type="button" id="processAndSaveBtn" disabled class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 disabled:opacity-40 disabled:pointer-events-none active:scale-[0.99] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/25 transition cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    <span id="saveBtnLabel">Desar Imatge Redimensionada</span>
+                </button>
+
+                <!-- Botó secundari: Desar com a... (Triar ubicació) -->
+                <button type="button" id="saveAsBtn" class="hidden w-full py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-500 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5 text-indigo-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                    </svg>
+                    <span id="saveAsLabel">Desar com a... (Triar carpeta o ubicació)</span>
+                </button>
+
+                <!-- Botó secundari: Descarregar tot el lot en ZIP -->
+                <button type="button" id="downloadZipBtn" class="hidden w-full py-2 px-3 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
+                    </svg>
+                    <span id="downloadZipLabel">Descarregar tot el lot en un arxiu ZIP</span>
+                </button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- TOOLTIP FLOTANT EN PASSAR EL RATOLÍ PER SOBRE DE LES ICONES (i) -->
+    <div id="hoverTooltip" role="tooltip" class="fixed z-[60] pointer-events-none max-w-xs px-3 py-2 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-white text-xs leading-relaxed shadow-xl border border-slate-700/80 opacity-0 transition-opacity duration-150"></div>
+
+    <!-- MODAL MANUAL D'ÚS COMPLET DE L'APLICACIÓ -->
+    <div id="manualModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+            <!-- Capçalera del Manual -->
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-900">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Manual d'Ús — PixelClar Estudi Local</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Guia completa de cada botó, ajust i recomanacions pràctiques</p>
+                    </div>
+                </div>
+                <button type="button" id="closeManualBtn" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition cursor-pointer" title="Tancar manual">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Filtre de seccions del manual -->
+            <div class="px-5 py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap gap-1.5">
+                <button type="button" data-manual-cat="all" class="manual-cat-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white cursor-pointer">Tot el Manual</button>
+                <button type="button" data-manual-cat="quick" class="manual-cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer">1. Guia Ràpida i Web</button>
+                <button type="button" data-manual-cat="resize" class="manual-cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer">2. Mida, Qualitat i DPI</button>
+                <button type="button" data-manual-cat="effects" class="manual-cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer">3. Millores i Treure Fons</button>
+                <button type="button" data-manual-cat="watermark" class="manual-cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer">4. Màscara, Nom i Lots</button>
+            </div>
+
+            <!-- Cos del Manual amb desplaçament -->
+            <div class="flex-1 overflow-y-auto p-5 space-y-6 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                
+                <!-- SECCIÓ 1: GUIA RÀPIDA I AJUST BÀSIC WEB -->
+                <section data-manual-section="quick" class="space-y-3">
+                    <h3 class="text-sm sm:text-base font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-xs font-bold">1</span>
+                        Com funciona i com reduir una imatge per a Web en 1 clic
+                    </h3>
+                    <div class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/70 space-y-2">
+                        <p class="font-bold text-slate-900 dark:text-white">El camí més ràpid (sense complicacions):</p>
+                        <ol class="list-decimal list-inside space-y-1.5 text-xs sm:text-sm">
+                            <li><strong>Puja la imatge:</strong> Prem <em>"Pujar Imatge"</em> (o arrossega-la des de l'ordinador).</li>
+                            <li><strong>Prem "Optimitzar per a Web (1280 px · 85%)":</strong> Aquest botó situat a la part superior dreta aplica automàticament la mida més estandarditzada per a webs, blogs i enviaments (1280 píxels d'amplada, proporció mantinguda, 85% de qualitat i 72 DPI), reduint el pes fins a un 70-85% sense pèrdua visible.</li>
+                            <li><strong>Desa el resultat:</strong> Prem el botó blau inferior <em>"Desar Imatge Redimensionada"</em>.</li>
+                        </ol>
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-3 text-xs">
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                            <p class="font-bold text-slate-900 dark:text-white mb-1">Privacitat 100% Local</p>
+                            <p>Cap imatge s'envia a internet ni a cap servidor. Tot el càlcul es fa dins la memòria del teu navegador web.</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                            <p class="font-bold text-slate-900 dark:text-white mb-1">Comparar Original / Resultat</p>
+                            <p>Situat sobre la imatge. Divideix la pantalla en dues meitats perquè puguis arrossegar la barra blanca i comprovar la nitidesa abans i després.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓ 2: MIDA, QUALITAT I DPI -->
+                <section data-manual-section="resize" class="space-y-3">
+                    <h3 class="text-sm sm:text-base font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-xs font-bold">2</span>
+                        Pestanya «Mida i DPI»: Què fa cada control
+                    </h3>
+                    <div class="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden text-xs">
+                        <div class="p-3 bg-slate-50/60 dark:bg-slate-800/40">
+                            <span class="font-bold text-slate-900 dark:text-white">Desplegable de Tamany i Percentatge de Resize (%):</span>
+                            <p class="mt-0.5">Permet reduir o ampliar l'escala per percentatge (ex. <code>50%</code> redueix a la meitat) o fixar una amplada estàndard (<code>1920 px</code> Full HD, <code>1280 px</code> Web, <code>1080 px</code> Xarxes Socials, <code>800 px</code> Correu). Utilitza un algoritme multi-pas per no perdre nitidesa.</p>
+                        </div>
+                        <div class="p-3">
+                            <span class="font-bold text-slate-900 dark:text-white">Amplada, Alçada i Cadenat de Relació d'Aspecte:</span>
+                            <p class="mt-0.5">Amb el cadenat tancat (activat), en escriure l'amplada es calcula sola l'alçada proporcional perquè la imatge no quedi xata ni estirada. Si obres el cadenat, pots forçar unes mides exactes lliures.</p>
+                        </div>
+                        <div class="p-3 bg-slate-50/60 dark:bg-slate-800/40">
+                            <span class="font-bold text-slate-900 dark:text-white">Desplegable de Qualitat (%) i Format de Sortida:</span>
+                            <p class="mt-0.5"><code>100%</code> conserva la màxima qualitat sense compressió; <code>80% - 90%</code> aconsegueix arxius molt lleugers pràcticament indistingibles de l'original. Pots exportar en <strong>JPEG</strong> (fotos), <strong>PNG</strong> (gràfics i transparències) o <strong>WEBP</strong> (mínim pes web).</p>
+                        </div>
+                        <div class="p-3">
+                            <span class="font-bold text-slate-900 dark:text-white">Resolució en DPI (72, 96, 150, 300, 600):</span>
+                            <p class="mt-0.5">Incrusta la densitat d'impressió dins les metadades del fitxer. Fes servir <strong>72 o 96 DPI</strong> per a pantalles i pàgines web, i <strong>300 DPI</strong> si has d'imprimir la fotografia en paper o impremta.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓ 3: MILLORES I ELIMINACIÓ DE FONS -->
+                <section data-manual-section="effects" class="space-y-3">
+                    <h3 class="text-sm sm:text-base font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-xs font-bold">3</span>
+                        Pestanya «Millores»: Ajustos de Color i Treure Fons PNG
+                    </h3>
+                    <div class="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden text-xs">
+                        <div class="p-3 bg-slate-50/60 dark:bg-slate-800/40">
+                            <span class="font-bold text-slate-900 dark:text-white">Brillantor, Contrast i Saturació:</span>
+                            <p class="mt-0.5"><strong>Brillantor</strong> aclareix o enfosqueix la foto; <strong>Contrast</strong> marca més la diferència entre llums i ombres; <strong>Saturació</strong> dona més vivacitat als colors. Els botons <em>Millora Auto</em>, <em>Blanc i Negre</em> i <em>Colors Vius</em> apliquen combinacions llestes en un clic.</p>
+                        </div>
+                        <div class="p-3">
+                            <span class="font-bold text-slate-900 dark:text-white">Enfocament / Nitidesa extra:</span>
+                            <p class="mt-0.5">Aplica un filtre de realç de contorns molt recomanable (entre un 15% i un 30%) quan redueixes fotografies grans a mides web.</p>
+                        </div>
+                        <div class="p-3 bg-slate-50/60 dark:bg-slate-800/40">
+                            <span class="font-bold text-slate-900 dark:text-white">Treure Fons Automàticament (PNG):</span>
+                            <p class="mt-0.5">Detecta automàticament el fons de la imatge i el converteix en transparent (mostrant el fons de quadres al visor) i canvia el format de sortida a <strong>PNG</strong>. Pots ajustar la <em>Tolerància</em> si queda algun halo al voltant de l'objecte, o triar <em>Color global</em> per buidar també l'interior de lletres i logotips.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓ 4: MÀSCARA D'AIGUA, NOMS I LOTS -->
+                <section data-manual-section="watermark" class="space-y-3">
+                    <h3 class="text-sm sm:text-base font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-xs font-bold">4</span>
+                        Pestanyes «Màscara», «Nom/Carpeta» i Processament per Lots
+                    </h3>
+                    <div class="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden text-xs">
+                        <div class="p-3 bg-slate-50/60 dark:bg-slate-800/40">
+                            <span class="font-bold text-slate-900 dark:text-white">Màscara d'Aigua (Text o Logotip):</span>
+                            <p class="mt-0.5">Activa l'interruptor per afegir el teu text de copyright o un logotip PNG propi. Pots triar la transparència (opacitat) i situar-lo a qualsevol cantonada, al centre o en mode <em>Mosaic repetit en diagonal</em>.</p>
+                        </div>
+                        <div class="p-3">
+                            <span class="font-bold text-slate-900 dark:text-white">Pujar Carpeta (Processament per Lots):</span>
+                            <p class="mt-0.5">El botó <strong>"Pujar Carpeta"</strong> carrega totes les imatges d'una carpeta i les seves subcarpetes. Tots els ajustos que configuris s'aplicaran a totes les fotos del lot i podràs descarregar-les juntes en un únic arxiu <strong>ZIP</strong>.</p>
+                        </div>
+                        <div class="p-3 bg-slate-50/60 dark:bg-slate-800/40">
+                            <span class="font-bold text-slate-900 dark:text-white">Canvi de Nom i Carpeta de Destinació:</span>
+                            <p class="mt-0.5">Pots escriure un nom nou o triar patrons automàtics (ex. <code>[nom]_redim</code>). Si obres l'app fora d'un visor incrustat (en una pestanya normal de Chrome o Edge), pots vincular una carpeta del teu disc dur perquè els arxius s'hi desin directament.</p>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- Peu del Manual -->
+            <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900 flex items-center justify-between gap-3">
+                <span class="text-xs text-slate-500 dark:text-slate-400">Consell: Passa el ratolí per sobre de qualsevol icona <span class="info-tip mx-0.5">i</span> per veure ajuda ràpida.</span>
+                <button type="button" id="closeManualFooterBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">Entesos, tornar a l'editor</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓ FLOTANT (SUBSTITUEIX QUALSEVOL ALERT) -->
+    <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-md px-4"></div>
+
+    <script>
+        /**
+         * ESTAT GLOBAL DE L'APLICACIÓ
+         * Tot es manté localment a la memòria RAM del navegador.
+         */
+        const state = {
+            files: [],             // Llista d'objectes { id, file, name, relativePath, baseName, ext, img, width, height, size }
+            activeIndex: -1,       // Índex de la imatge seleccionada actualment
+            lockAspect: true,      // Mantenir relació d'aspecte
+            resizeMode: 'percent', // 'percent' | 'width' | 'height' | 'exact'
+            scalePercent: 100,     // Percentatge de redimensió
+            targetWidth: 0,        // Amplada final en px
+            targetHeight: 0,       // Alçada final en px
+            quality: 0.95,         // Qualitat de compressió (0.10 - 1.00)
+            format: 'original',    // 'original' | 'image/jpeg' | 'image/png' | 'image/webp'
+            dpi: 300,              // Resolució en DPI per a metadades
+            compareMode: false,    // Comparador abans/després
+            comparePos: 50,        // Posició del divisor (%)
+            previewTimeout: null,  // Temporitzador debounce per previsualització
+            effects: {
+                brightness: 100,
+                contrast: 100,
+                saturate: 100,
+                sharpen: 0,
+                grayscale: 0,
+                sepia: 0,
+                removeBg: false,
+                removeBgMode: 'edges',
+                removeBgTolerance: 28,
+                removeBgFeather: 2,
+                removeBgAutoColor: true,
+                removeBgColor: '#ffffff'
+            },
+            watermark: {
+                enabled: false,
+                type: 'text',      // 'text' | 'image'
+                text: '© Còpia Privada',
+                color: '#ffffff',
+                bgEnabled: true,
+                size: 4,
+                logoImg: null,
+                logoScale: 20,
+                opacity: 75,
+                position: 'bottom-right'
+            },
+            output: {
+                customName: '',
+                pattern: '[nom]_redim',
+                directoryHandle: null
+            }
+        };
+
+        // Referències completes als elements del DOM
+        const els = {
+            fileInput: document.getElementById('fileInput'),
+            folderInput: document.getElementById('folderInput'),
+            dropZone: document.getElementById('dropZone'),
+            fileList: document.getElementById('fileList'),
+            fileCount: document.getElementById('fileCount'),
+            clearAllBtn: document.getElementById('clearAllBtn'),
+            emptyState: document.getElementById('emptyState'),
+            canvasWrapper: document.getElementById('canvasWrapper'),
+            previewCanvas: document.getElementById('previewCanvas'),
+            originalCanvas: document.getElementById('originalCanvas'),
+            compareOverlay: document.getElementById('compareOverlay'),
+            compareSliderLine: document.getElementById('compareSliderLine'),
+            resultBadge: document.getElementById('resultBadge'),
+            toggleCompareBtn: document.getElementById('toggleCompareBtn'),
+            processingBadge: document.getElementById('processingBadge'),
+            statsBar: document.getElementById('statsBar'),
+            statOrigDim: document.getElementById('statOrigDim'),
+            statOrigSize: document.getElementById('statOrigSize'),
+            statNewDim: document.getElementById('statNewDim'),
+            statScalePct: document.getElementById('statScalePct'),
+            statNewSize: document.getElementById('statNewSize'),
+            statSavings: document.getElementById('statSavings'),
+            statDpiFormat: document.getElementById('statDpiFormat'),
+            sizePresetSelect: document.getElementById('sizePresetSelect'),
+            percentInput: document.getElementById('percentInput'),
+            percentSlider: document.getElementById('percentSlider'),
+            widthInput: document.getElementById('widthInput'),
+            heightInput: document.getElementById('heightInput'),
+            aspectLockBtn: document.getElementById('aspectLockBtn'),
+            lockIconClosed: document.getElementById('lockIconClosed'),
+            lockIconOpen: document.getElementById('lockIconOpen'),
+            aspectRatioCheckbox: document.getElementById('aspectRatioCheckbox'),
+            qualityPresetSelect: document.getElementById('qualityPresetSelect'),
+            formatSelect: document.getElementById('formatSelect'),
+            qualityNumeric: document.getElementById('qualityNumeric'),
+            dpiInput: document.getElementById('dpiInput'),
+            customFilenameInput: document.getElementById('customFilenameInput'),
+            namePatternSelect: document.getElementById('namePatternSelect'),
+            previewFilename: document.getElementById('previewFilename'),
+            pickFolderBtn: document.getElementById('pickFolderBtn'),
+            selectedFolderBox: document.getElementById('selectedFolderBox'),
+            selectedFolderName: document.getElementById('selectedFolderName'),
+            clearFolderBtn: document.getElementById('clearFolderBtn'),
+            processAndSaveBtn: document.getElementById('processAndSaveBtn'),
+            saveBtnLabel: document.getElementById('saveBtnLabel'),
+            saveAsBtn: document.getElementById('saveAsBtn'),
+            saveAsLabel: document.getElementById('saveAsLabel'),
+            downloadZipBtn: document.getElementById('downloadZipBtn'),
+            downloadZipLabel: document.getElementById('downloadZipLabel'),
+            batchProgressBox: document.getElementById('batchProgressBox'),
+            batchProgressLabel: document.getElementById('batchProgressLabel'),
+            batchProgressPct: document.getElementById('batchProgressPct'),
+            batchProgressBar: document.getElementById('batchProgressBar'),
+            themeToggle: document.getElementById('themeToggle'),
+            toastContainer: document.getElementById('toastContainer')
+        };
+
+        /**
+         * SISTEMA DE NOTIFICACIONS VISUALS (TOAST)
+         */
+        function showToast(message, type = 'info') {
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-500',
+                info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span class="flex-1">${message}</span>`;
+            els.toastContainer.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        /**
+         * FORMATACIÓ DE MIDA D'ARXIUS (KB / MB)
+         */
+        function formatBytes(bytes) {
+            if (!bytes || bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(i > 1 ? 2 : 1)) + ' ' + sizes[i];
+        }
+
+        /**
+         * CANVI DE TEMA CLAR / FOSC
+         */
+        els.themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+        });
+
+        /**
+         * NAVEGACIÓ PER PESTANYES
+         */
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetTab = btn.dataset.tab;
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-white', 'dark:bg-slate-800', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-sm', 'font-semibold');
+                    b.classList.add('text-slate-500', 'dark:text-slate-400', 'font-medium');
+                });
+                btn.classList.add('active', 'bg-white', 'dark:bg-slate-800', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-sm', 'font-semibold');
+                btn.classList.remove('text-slate-500', 'dark:text-slate-400', 'font-medium');
+
+                document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+                document.getElementById(`tab-${targetTab}`).classList.remove('hidden');
+            });
+        });
+
+        /**
+         * CÀRREGA D'IMATGES I CARPETES EN MODE LOCAL (FILE API + DRAG & DROP RECURSIU)
+         */
+        async function handleFiles(fileListOrArray) {
+            const incoming = Array.from(fileListOrArray);
+            const imageFiles = incoming.filter(f => {
+                if (f.type && f.type.startsWith('image/')) return true;
+                return /\.(jpe?g|png|webp|gif|bmp|avif|tiff?)$/i.test(f.name);
+            });
+
+            if (imageFiles.length === 0) {
+                showToast('No s\'ha trobat cap arxiu d\'imatge compatible.', 'error');
+                return;
+            }
+
+            if (imageFiles.length > 10) {
+                showToast(`Carregant ${imageFiles.length} imatges en memòria local...`, 'info');
+            }
+
+            let loadedCount = 0;
+            for (const file of imageFiles) {
+                try {
+                    const img = await loadImageFromFile(file);
+                    const dotIdx = file.name.lastIndexOf('.');
+                    const baseName = dotIdx > 0 ? file.name.substring(0, dotIdx) : file.name;
+                    const ext = dotIdx > 0 ? file.name.substring(dotIdx + 1).toLowerCase() : 'jpg';
+                    const relativePath = file.webkitRelativePath || file._relativePath || file.name;
+
+                    state.files.push({
+                        id: crypto.randomUUID ? crypto.randomUUID() : Date.now() + Math.random(),
+                        file,
+                        name: file.name,
+                        relativePath,
+                        baseName,
+                        ext,
+                        img,
+                        width: img.naturalWidth,
+                        height: img.naturalHeight,
+                        size: file.size
+                    });
+                    loadedCount++;
+                } catch (err) {
+                    console.warn('Error carregant imatge:', file.name, err);
+                }
+            }
+
+            if (loadedCount > 0) {
+                renderFileList();
+                if (state.activeIndex === -1) {
+                    selectFile(0);
+                } else {
+                    updateBatchButtons();
+                }
+                showToast(`${loadedCount} ${loadedCount === 1 ? 'imatge carregada' : 'imatges carregades'} localment.`, 'success');
+            }
+        }
+
+        function loadImageFromFile(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    resolve(img);
+                };
+                img.onerror = (e) => {
+                    URL.revokeObjectURL(url);
+                    reject(e);
+                };
+                img.src = url;
+            });
+        }
+
+        // Escaneig recursiu de carpetes quan s'arrossega una carpeta dins la zona de càrrega
+        async function extractFilesFromDataTransfer(dataTransfer) {
+            const items = dataTransfer.items;
+            if (!items) return Array.from(dataTransfer.files);
+
+            const collected = [];
+            async function traverseEntry(entry, pathPrefix = '') {
+                if (entry.isFile) {
+                    await new Promise(resolve => {
+                        entry.file(file => {
+                            file._relativePath = pathPrefix + file.name;
+                            collected.push(file);
+                            resolve();
+                        }, () => resolve());
+                    });
+                } else if (entry.isDirectory) {
+                    const reader = entry.createReader();
+                    const entries = await new Promise(resolve => {
+                        const batch = [];
+                        function readMore() {
+                            reader.readEntries(results => {
+                                if (!results.length) {
+                                    resolve(batch);
+                                } else {
+                                    batch.push(...results);
+                                    readMore();
+                                }
+                            }, () => resolve(batch));
+                        }
+                        readMore();
+                    });
+                    for (const child of entries) {
+                        await traverseEntry(child, pathPrefix + entry.name + '/');
+                    }
+                }
+            }
+
+            const entries = [];
+            for (let i = 0; i < items.length; i++) {
+                const entry = items[i].webkitGetAsEntry ? items[i].webkitGetAsEntry() : null;
+                if (entry) entries.push(entry);
+            }
+
+            if (entries.length > 0) {
+                for (const entry of entries) {
+                    await traverseEntry(entry, '');
+                }
+                return collected;
+            }
+
+            return Array.from(dataTransfer.files);
+        }
+
+        els.fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+            e.target.value = '';
+        });
+
+        els.folderInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+            e.target.value = '';
+        });
+
+        els.dropZone.addEventListener('click', () => els.fileInput.click());
+        els.dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            els.dropZone.classList.add('border-indigo-500', 'bg-indigo-50/60', 'dark:bg-indigo-950/40');
+        });
+        els.dropZone.addEventListener('dragleave', () => {
+            els.dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/60', 'dark:bg-indigo-950/40');
+        });
+        els.dropZone.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            els.dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/60', 'dark:bg-indigo-950/40');
+            const files = await extractFilesFromDataTransfer(e.dataTransfer);
+            handleFiles(files);
+        });
+
+        els.clearAllBtn.addEventListener('click', () => {
+            state.files = [];
+            state.activeIndex = -1;
+            renderFileList();
+            els.emptyState.classList.remove('hidden');
+            els.canvasWrapper.classList.add('hidden');
+            els.statsBar.classList.add('hidden');
+            els.toggleCompareBtn.disabled = true;
+            updateBatchButtons();
+            updateFilenamePreview();
+        });
+
+        function renderFileList() {
+            els.fileCount.textContent = state.files.length;
+            els.clearAllBtn.classList.toggle('hidden', state.files.length === 0);
+            els.fileList.innerHTML = '';
+
+            state.files.forEach((item, index) => {
+                const isActive = index === state.activeIndex;
+                const row = document.createElement('div');
+                row.className = `p-2.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-2 ${
+                    isActive
+                        ? 'border-indigo-500 bg-indigo-50/80 dark:bg-indigo-950/60 shadow-sm'
+                        : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 hover:border-slate-300 dark:hover:border-slate-700'
+                }`;
+
+                const folderHint = item.relativePath && item.relativePath.includes('/')
+                    ? `<span class="block text-[10px] text-indigo-500 dark:text-indigo-400 truncate">${item.relativePath.substring(0, item.relativePath.lastIndexOf('/'))}</span>`
+                    : '';
+
+                row.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        ${folderHint}
+                        <p class="text-xs font-semibold truncate ${isActive ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-200'}">${item.name}</p>
+                        <p class="text-[11px] text-slate-400">${item.width} × ${item.height} px · ${formatBytes(item.size)}</p>
+                    </div>
+                    <button type="button" class="remove-file-btn p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition cursor-pointer" title="Eliminar de la cua">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                `;
+
+                row.addEventListener('click', (e) => {
+                    if (e.target.closest('.remove-file-btn')) return;
+                    selectFile(index);
+                });
+
+                row.querySelector('.remove-file-btn').addEventListener('click', () => {
+                    state.files.splice(index, 1);
+                    if (state.files.length === 0) {
+                        state.activeIndex = -1;
+                        els.emptyState.classList.remove('hidden');
+                        els.canvasWrapper.classList.add('hidden');
+                        els.statsBar.classList.add('hidden');
+                        els.toggleCompareBtn.disabled = true;
+                    } else if (state.activeIndex >= state.files.length) {
+                        selectFile(state.files.length - 1);
+                    } else if (state.activeIndex === index) {
+                        selectFile(state.activeIndex);
+                    }
+                    renderFileList();
+                    updateBatchButtons();
+                    updateFilenamePreview();
+                });
+
+                els.fileList.appendChild(row);
+            });
+        }
+
+        function selectFile(index) {
+            if (index < 0 || index >= state.files.length) return;
+            state.activeIndex = index;
+            renderFileList();
+
+            els.emptyState.classList.add('hidden');
+            els.canvasWrapper.classList.remove('hidden');
+            els.statsBar.classList.remove('hidden');
+            els.toggleCompareBtn.disabled = false;
+
+            recalculateDimensionsFromState();
+            updateBatchButtons();
+            updateFilenamePreview();
+            schedulePreviewUpdate();
+        }
+
+        function updateBatchButtons() {
+            const count = state.files.length;
+            els.processAndSaveBtn.disabled = count === 0;
+            if (count === 0) {
+                els.saveBtnLabel.textContent = 'Desar Imatge Redimensionada';
+                els.saveAsBtn.classList.add('hidden');
+                els.downloadZipBtn.classList.add('hidden');
+            } else if (count === 1) {
+                els.saveBtnLabel.textContent = state.output.directoryHandle 
+                    ? 'Desar a la Carpeta Seleccionada' 
+                    : 'Desar Imatge Redimensionada';
+                els.saveAsBtn.classList.toggle('hidden', Boolean(state.output.directoryHandle));
+                els.saveAsLabel.textContent = 'Desar com a... (Triar carpeta o ubicació)';
+                els.downloadZipBtn.classList.add('hidden');
+            } else {
+                els.saveBtnLabel.textContent = state.output.directoryHandle 
+                    ? `Desar les ${count} Imatges a la Carpeta` 
+                    : `Descarregar les ${count} Imatges Individualment`;
+                els.saveAsBtn.classList.toggle('hidden', Boolean(state.output.directoryHandle));
+                els.saveAsLabel.textContent = `Desar ZIP com a... (Triar carpeta del lot)`;
+                els.downloadZipLabel.textContent = `Descarregar tot el lot en un arxiu ZIP (${count} imatges)`;
+                els.downloadZipBtn.classList.remove('hidden');
+            }
+        }
+
+        /**
+         * GESTIÓ DE DIMENSIONS, PERCENTATGES I RELACIÓ D'ASPECTE
+         */
+        function getActiveItem() {
+            return state.activeIndex >= 0 ? state.files[state.activeIndex] : null;
+        }
+
+        function computeTargetDimensionsForItem(item, customW = null, customH = null) {
+            if (customW && customH) {
+                return { width: Math.max(1, Math.round(customW)), height: Math.max(1, Math.round(customH)) };
+            }
+            const aspect = item.width / item.height;
+
+            if (state.resizeMode === 'percent') {
+                const factor = state.scalePercent / 100;
+                return {
+                    width: Math.max(1, Math.round(item.width * factor)),
+                    height: Math.max(1, Math.round(item.height * factor))
+                };
+            } else if (state.resizeMode === 'width') {
+                const w = Math.max(1, state.targetWidth || item.width);
+                const h = state.lockAspect ? Math.max(1, Math.round(w / aspect)) : Math.max(1, state.targetHeight || item.height);
+                return { width: w, height: h };
+            } else if (state.resizeMode === 'height') {
+                const h = Math.max(1, state.targetHeight || item.height);
+                const w = state.lockAspect ? Math.max(1, Math.round(h * aspect)) : Math.max(1, state.targetWidth || item.width);
+                return { width: w, height: h };
+            } else {
+                return {
+                    width: Math.max(1, state.targetWidth || item.width),
+                    height: Math.max(1, state.targetHeight || item.height)
+                };
+            }
+        }
+
+        function recalculateDimensionsFromState() {
+            const item = getActiveItem();
+            if (!item) return;
+
+            const dims = computeTargetDimensionsForItem(item);
+            state.targetWidth = dims.width;
+            state.targetHeight = dims.height;
+            state.scalePercent = Math.round((dims.width / item.width) * 100);
+
+            els.widthInput.value = dims.width;
+            els.heightInput.value = dims.height;
+            els.percentInput.value = state.scalePercent;
+            els.percentSlider.value = Math.min(250, Math.max(5, state.scalePercent));
+        }
+
+        // Desplegable 1: Tamany i Percentatge
+        els.sizePresetSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            if (val === 'custom') {
+                els.percentInput.focus();
+                return;
+            }
+            if (val.endsWith('px')) {
+                const px = parseInt(val.replace('px', ''), 10);
+                state.resizeMode = 'width';
+                state.targetWidth = px;
+            } else {
+                const pct = parseInt(val, 10);
+                state.resizeMode = 'percent';
+                state.scalePercent = pct;
+            }
+            recalculateDimensionsFromState();
+            updateFilenamePreview();
+            schedulePreviewUpdate();
+        });
+
+        // Percentatge directe (input numèric i slider)
+        function handlePercentChange(newPct) {
+            const clamped = Math.max(1, Math.min(500, parseInt(newPct, 10) || 100));
+            state.resizeMode = 'percent';
+            state.scalePercent = clamped;
+            els.percentInput.value = clamped;
+            els.percentSlider.value = Math.min(250, Math.max(5, clamped));
+
+            const matchingOption = Array.from(els.sizePresetSelect.options).find(opt => opt.value === String(clamped));
+            els.sizePresetSelect.value = matchingOption ? String(clamped) : 'custom';
+
+            recalculateDimensionsFromState();
+            updateFilenamePreview();
+            schedulePreviewUpdate();
+        }
+
+        els.percentInput.addEventListener('input', (e) => handlePercentChange(e.target.value));
+        els.percentSlider.addEventListener('input', (e) => handlePercentChange(e.target.value));
+
+        // Inputs manuals d'Amplada i Alçada
+        els.widthInput.addEventListener('input', (e) => {
+            const w = parseInt(e.target.value, 10);
+            if (!w || w < 1) return;
+            state.resizeMode = state.lockAspect ? 'width' : 'exact';
+            state.targetWidth = w;
+            els.sizePresetSelect.value = 'custom';
+
+            const item = getActiveItem();
+            if (item) {
+                if (state.lockAspect) {
+                    state.targetHeight = Math.max(1, Math.round(w / (item.width / item.height)));
+                    els.heightInput.value = state.targetHeight;
+                }
+                state.scalePercent = Math.round((w / item.width) * 100);
+                els.percentInput.value = state.scalePercent;
+                els.percentSlider.value = Math.min(250, Math.max(5, state.scalePercent));
+            }
+            updateFilenamePreview();
+            schedulePreviewUpdate();
+        });
+
+        els.heightInput.addEventListener('input', (e) => {
+            const h = parseInt(e.target.value, 10);
+            if (!h || h < 1) return;
+            state.resizeMode = state.lockAspect ? 'height' : 'exact';
+            state.targetHeight = h;
+            els.sizePresetSelect.value = 'custom';
+
+            const item = getActiveItem();
+            if (item) {
+                if (state.lockAspect) {
+                    state.targetWidth = Math.max(1, Math.round(h * (item.width / item.height)));
+                    els.widthInput.value = state.targetWidth;
+                }
+                state.scalePercent = Math.round((state.targetWidth / item.width) * 100);
+                els.percentInput.value = state.scalePercent;
+                els.percentSlider.value = Math.min(250, Math.max(5, state.scalePercent));
+            }
+            updateFilenamePreview();
+            schedulePreviewUpdate();
+        });
+
+        // Bloqueig de relació d'aspecte (botó cadenat i checkbox)
+        function setAspectLock(locked) {
+            state.lockAspect = locked;
+            els.aspectRatioCheckbox.checked = locked;
+            els.lockIconClosed.classList.toggle('hidden', !locked);
+            els.lockIconOpen.classList.toggle('hidden', locked);
+            if (locked) {
+                if (state.resizeMode === 'exact') state.resizeMode = 'width';
+                recalculateDimensionsFromState();
+                schedulePreviewUpdate();
+            }
+        }
+
+        els.aspectLockBtn.addEventListener('click', () => setAspectLock(!state.lockAspect));
+        els.aspectRatioCheckbox.addEventListener('change', (e) => setAspectLock(e.target.checked));
+
+        /**
+         * DESPLEGABLE 2: QUALITAT, FORMAT I DPI
+         */
+        els.qualityPresetSelect.addEventListener('change', (e) => {
+            state.quality = parseFloat(e.target.value);
+            els.qualityNumeric.value = Math.round(state.quality * 100);
+            schedulePreviewUpdate();
+        });
+
+        els.qualityNumeric.addEventListener('input', (e) => {
+            const val = Math.max(10, Math.min(100, parseInt(e.target.value, 10) || 95));
+            state.quality = val / 100;
+            const opt = Array.from(els.qualityPresetSelect.options).find(o => Math.abs(parseFloat(o.value) - state.quality) < 0.005);
+            if (opt) els.qualityPresetSelect.value = opt.value;
+            schedulePreviewUpdate();
+        });
+
+        els.formatSelect.addEventListener('change', (e) => {
+            state.format = e.target.value;
+            updateFilenamePreview();
+            schedulePreviewUpdate();
+        });
+
+        function setDpi(dpiVal) {
+            const clean = Math.max(36, Math.min(2400, parseInt(dpiVal, 10) || 300));
+            state.dpi = clean;
+            els.dpiInput.value = clean;
+            document.querySelectorAll('.dpi-btn').forEach(btn => {
+                const isMatch = parseInt(btn.dataset.dpi, 10) === clean;
+                btn.classList.toggle('active', isMatch);
+                btn.classList.toggle('border-2', isMatch);
+                btn.classList.toggle('border-indigo-600', isMatch);
+                btn.classList.toggle('bg-indigo-50', isMatch);
+                btn.classList.toggle('dark:bg-indigo-950/70', isMatch);
+                btn.classList.toggle('text-indigo-700', isMatch);
+                btn.classList.toggle('dark:text-indigo-300', isMatch);
+                btn.classList.toggle('font-bold', isMatch);
+
+                btn.classList.toggle('border', !isMatch);
+                btn.classList.toggle('border-slate-200', !isMatch);
+                btn.classList.toggle('dark:border-slate-700', !isMatch);
+                btn.classList.toggle('bg-white', !isMatch);
+                btn.classList.toggle('dark:bg-slate-800', !isMatch);
+                btn.classList.toggle('font-semibold', !isMatch);
+            });
+            updateFilenamePreview();
+            schedulePreviewUpdate();
+        }
+
+        document.querySelectorAll('.dpi-btn').forEach(btn => {
+            btn.addEventListener('click', () => setDpi(btn.dataset.dpi));
+        });
+        els.dpiInput.addEventListener('input', (e) => setDpi(e.target.value));
+
+        /**
+         * EFECTES DE MILLORA D'IMATGE
+         */
+        const effectBindings = [
+            { id: 'brightnessSlider', valId: 'valBrightness', key: 'brightness' },
+            { id: 'contrastSlider', valId: 'valContrast', key: 'contrast' },
+            { id: 'saturateSlider', valId: 'valSaturate', key: 'saturate' },
+            { id: 'sharpenSlider', valId: 'valSharpen', key: 'sharpen' },
+            { id: 'grayscaleSlider', valId: 'valGrayscale', key: 'grayscale' },
+            { id: 'sepiaSlider', valId: 'valSepia', key: 'sepia' }
+        ];
+
+        effectBindings.forEach(({ id, valId, key }) => {
+            const slider = document.getElementById(id);
+            const label = document.getElementById(valId);
+            slider.addEventListener('input', () => {
+                const v = parseInt(slider.value, 10);
+                state.effects[key] = v;
+                label.textContent = v + '%';
+                schedulePreviewUpdate();
+            });
+        });
+
+        function syncEffectsUI() {
+            effectBindings.forEach(({ id, valId, key }) => {
+                document.getElementById(id).value = state.effects[key];
+                document.getElementById(valId).textContent = state.effects[key] + '%';
+            });
+            const removeBgCheckbox = document.getElementById('removeBgEnabled');
+            const removeBgControls = document.getElementById('removeBgControls');
+            removeBgCheckbox.checked = state.effects.removeBg;
+            removeBgControls.classList.toggle('hidden', !state.effects.removeBg);
+            document.getElementById('removeBgModeSelect').value = state.effects.removeBgMode;
+            document.getElementById('removeBgToleranceSlider').value = state.effects.removeBgTolerance;
+            document.getElementById('valRemoveBgTolerance').textContent = state.effects.removeBgTolerance + '%';
+            document.getElementById('removeBgFeatherSlider').value = state.effects.removeBgFeather;
+            document.getElementById('valRemoveBgFeather').textContent = state.effects.removeBgFeather + ' px';
+            schedulePreviewUpdate();
+        }
+
+        document.getElementById('resetEffectsBtn').addEventListener('click', () => {
+            state.effects = {
+                brightness: 100,
+                contrast: 100,
+                saturate: 100,
+                sharpen: 0,
+                grayscale: 0,
+                sepia: 0,
+                removeBg: false,
+                removeBgMode: 'edges',
+                removeBgTolerance: 28,
+                removeBgFeather: 2,
+                removeBgAutoColor: true,
+                removeBgColor: '#ffffff'
+            };
+            syncEffectsUI();
+        });
+
+        // Controls d'eliminació automàtica de fons (PNG sense fons)
+        const removeBgEnabled = document.getElementById('removeBgEnabled');
+        const removeBgControls = document.getElementById('removeBgControls');
+        const removeBgAutoColorBtn = document.getElementById('removeBgAutoColorBtn');
+        const removeBgColorInput = document.getElementById('removeBgColorInput');
+
+        removeBgEnabled.addEventListener('change', () => {
+            state.effects.removeBg = removeBgEnabled.checked;
+            removeBgControls.classList.toggle('hidden', !removeBgEnabled.checked);
+            if (removeBgEnabled.checked && state.format !== 'image/png') {
+                state.format = 'image/png';
+                els.formatSelect.value = 'image/png';
+                updateFilenamePreview();
+                showToast('Format ajustat automàticament a PNG per mantenir la transparència.', 'info');
+            }
+            schedulePreviewUpdate();
+        });
+
+        document.getElementById('removeBgModeSelect').addEventListener('change', (e) => {
+            state.effects.removeBgMode = e.target.value;
+            schedulePreviewUpdate();
+        });
+
+        document.getElementById('removeBgToleranceSlider').addEventListener('input', (e) => {
+            state.effects.removeBgTolerance = parseInt(e.target.value, 10);
+            document.getElementById('valRemoveBgTolerance').textContent = state.effects.removeBgTolerance + '%';
+            schedulePreviewUpdate();
+        });
+
+        document.getElementById('removeBgFeatherSlider').addEventListener('input', (e) => {
+            state.effects.removeBgFeather = parseInt(e.target.value, 10);
+            document.getElementById('valRemoveBgFeather').textContent = state.effects.removeBgFeather + ' px';
+            schedulePreviewUpdate();
+        });
+
+        removeBgAutoColorBtn.addEventListener('click', () => {
+            state.effects.removeBgAutoColor = true;
+            removeBgAutoColorBtn.classList.add('bg-indigo-600', 'text-white');
+            removeBgAutoColorBtn.classList.remove('bg-slate-200', 'dark:bg-slate-700', 'text-slate-700', 'dark:text-slate-300');
+            schedulePreviewUpdate();
+        });
+
+        removeBgColorInput.addEventListener('input', (e) => {
+            state.effects.removeBgAutoColor = false;
+            state.effects.removeBgColor = e.target.value;
+            removeBgAutoColorBtn.classList.remove('bg-indigo-600', 'text-white');
+            removeBgAutoColorBtn.classList.add('bg-slate-200', 'dark:bg-slate-700', 'text-slate-700', 'dark:text-slate-300');
+            schedulePreviewUpdate();
+        });
+
+        window.applyEffectPreset = function(preset) {
+            if (preset === 'auto') {
+                Object.assign(state.effects, { brightness: 104, contrast: 112, saturate: 110, sharpen: 25, grayscale: 0, sepia: 0 });
+            } else if (preset === 'bw') {
+                Object.assign(state.effects, { brightness: 102, contrast: 118, saturate: 100, sharpen: 15, grayscale: 100, sepia: 0 });
+            } else if (preset === 'vivid') {
+                Object.assign(state.effects, { brightness: 103, contrast: 114, saturate: 135, sharpen: 20, grayscale: 0, sepia: 0 });
+            }
+            syncEffectsUI();
+        };
+
+        /**
+         * CONTROLS DE MÀSCARA D'AIGUA (WATERMARK)
+         */
+        const wmEnabled = document.getElementById('wmEnabled');
+        const wmControls = document.getElementById('wmControls');
+        const wmTypeTextBtn = document.getElementById('wmTypeTextBtn');
+        const wmTypeImgBtn = document.getElementById('wmTypeImgBtn');
+        const wmTextOptions = document.getElementById('wmTextOptions');
+        const wmImgOptions = document.getElementById('wmImgOptions');
+
+        wmEnabled.addEventListener('change', () => {
+            state.watermark.enabled = wmEnabled.checked;
+            wmControls.classList.toggle('opacity-50', !wmEnabled.checked);
+            wmControls.classList.toggle('pointer-events-none', !wmEnabled.checked);
+            schedulePreviewUpdate();
+        });
+
+        wmTypeTextBtn.addEventListener('click', () => {
+            state.watermark.type = 'text';
+            wmTextOptions.classList.remove('hidden');
+            wmImgOptions.classList.add('hidden');
+            wmTypeTextBtn.classList.add('bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-300', 'shadow-sm', 'font-semibold');
+            wmTypeTextBtn.classList.remove('text-slate-600', 'dark:text-slate-300', 'font-medium');
+            wmTypeImgBtn.classList.remove('bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-300', 'shadow-sm', 'font-semibold');
+            wmTypeImgBtn.classList.add('text-slate-600', 'dark:text-slate-300', 'font-medium');
+            schedulePreviewUpdate();
+        });
+
+        wmTypeImgBtn.addEventListener('click', () => {
+            state.watermark.type = 'image';
+            wmImgOptions.classList.remove('hidden');
+            wmTextOptions.classList.add('hidden');
+            wmTypeImgBtn.classList.add('bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-300', 'shadow-sm', 'font-semibold');
+            wmTypeImgBtn.classList.remove('text-slate-600', 'dark:text-slate-300', 'font-medium');
+            wmTypeTextBtn.classList.remove('bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-300', 'shadow-sm', 'font-semibold');
+            wmTypeTextBtn.classList.add('text-slate-600', 'dark:text-slate-300', 'font-medium');
+            schedulePreviewUpdate();
+        });
+
+        document.getElementById('wmTextInput').addEventListener('input', (e) => {
+            state.watermark.text = e.target.value;
+            schedulePreviewUpdate();
+        });
+
+        document.getElementById('wmBgCheckbox').addEventListener('change', (e) => {
+            state.watermark.bgEnabled = e.target.checked;
+            schedulePreviewUpdate();
+        });
+
+        document.getElementById('wmColorInput').addEventListener('input', (e) => {
+            state.watermark.color = e.target.value;
+            schedulePreviewUpdate();
+        });
+
+        document.getElementById('wmSizeSlider').addEventListener('input', (e) => {
+            state.watermark.size = parseInt(e.target.value, 10);
+            schedulePreviewUpdate();
+        });
+
+        document.getElementById('wmFileInput').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                state.watermark.logoImg = await loadImageFromFile(file);
+                document.getElementById('wmLogoStatus').textContent = `Logotip: ${file.name}`;
+                schedulePreviewUpdate();
+            } catch (err) {
+                showToast('No s\'ha pogut carregar el logotip seleccionat.', 'error');
+            }
+            e.target.value = '';
+        });
+
+        document.getElementById('wmLogoScaleSlider').addEventListener('input', (e) => {
+            state.watermark.logoScale = parseInt(e.target.value, 10);
+            schedulePreviewUpdate();
+        });
+
+        document.getElementById('wmOpacitySlider').addEventListener('input', (e) => {
+            state.watermark.opacity = parseInt(e.target.value, 10);
+            document.getElementById('valWmOpacity').textContent = state.watermark.opacity + '%';
+            schedulePreviewUpdate();
+        });
+
+        document.querySelectorAll('.wm-pos-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.watermark.position = btn.dataset.pos;
+                document.querySelectorAll('.wm-pos-btn').forEach(b => {
+                    b.classList.remove('active', 'border-2', 'border-indigo-600', 'bg-indigo-50', 'dark:bg-indigo-950/70', 'text-indigo-700', 'dark:text-indigo-300', 'font-bold');
+                    b.classList.add('border', 'border-slate-200', 'dark:border-slate-700', 'bg-white', 'dark:bg-slate-800');
+                });
+                btn.classList.add('active', 'border-2', 'border-indigo-600', 'bg-indigo-50', 'dark:bg-indigo-950/70', 'text-indigo-700', 'dark:text-indigo-300', 'font-bold');
+                btn.classList.remove('border', 'border-slate-200', 'dark:border-slate-700', 'bg-white', 'dark:bg-slate-800');
+                schedulePreviewUpdate();
+            });
+        });
+
+        /**
+         * NOMENCLATURA D'ARXIUS I CARPETA DE DESTINACIÓ
+         */
+        function getResolvedMimeAndExt(item) {
+            if (state.format !== 'original') {
+                const map = {
+                    'image/jpeg': 'jpg',
+                    'image/png': 'png',
+                    'image/webp': 'webp'
+                };
+                return { mime: state.format, ext: map[state.format] || 'jpg' };
+            }
+            const origExt = (item && item.ext ? item.ext : 'jpg').toLowerCase();
+            if (origExt === 'png') return { mime: 'image/png', ext: 'png' };
+            if (origExt === 'webp') return { mime: 'image/webp', ext: 'webp' };
+            return { mime: 'image/jpeg', ext: 'jpg' };
+        }
+
+        function generateOutputFilename(item, index = 0) {
+            const safeItem = item || { baseName: 'imatge', ext: 'jpg', width: 1920, height: 1080 };
+            const dims = item ? computeTargetDimensionsForItem(item) : { width: state.targetWidth || 1920, height: state.targetHeight || 1080 };
+            const { ext } = getResolvedMimeAndExt(safeItem);
+
+            let base = '';
+            const custom = state.output.customName.trim();
+            if (custom) {
+                const cleanCustom = custom.replace(/[\\/:*?"<>|]/g, '_');
+                base = state.files.length > 1 ? `${cleanCustom}_${index + 1}` : cleanCustom;
+            } else {
+                base = state.output.pattern
+                    .replace(/\[nom\]/g, safeItem.baseName)
+                    .replace(/\[amplada\]/g, String(dims.width))
+                    .replace(/\[alçada\]/g, String(dims.height))
+                    .replace(/\[dpi\]/g, String(state.dpi));
+            }
+            return `${base}.${ext}`;
+        }
+
+        function updateFilenamePreview() {
+            const activeItem = getActiveItem();
+            els.previewFilename.textContent = generateOutputFilename(activeItem, Math.max(0, state.activeIndex));
+        }
+
+        els.customFilenameInput.addEventListener('input', (e) => {
+            state.output.customName = e.target.value;
+            updateFilenamePreview();
+        });
+
+        els.namePatternSelect.addEventListener('change', (e) => {
+            state.output.pattern = e.target.value;
+            updateFilenamePreview();
+        });
+
+        updateFilenamePreview();
+
+        const folderNoticeBox = document.getElementById('folderNoticeBox');
+        const folderNoticeText = document.getElementById('folderNoticeText');
+        const openStandaloneBtn = document.getElementById('openStandaloneBtn');
+
+        function showFolderRestrictionNotice(customMessage = null, showStandalone = false) {
+            if (customMessage) {
+                folderNoticeText.textContent = customMessage;
+            }
+            openStandaloneBtn.classList.toggle('hidden', !showStandalone);
+            folderNoticeBox.classList.remove('hidden');
+        }
+
+        /**
+         * FILTRE DE CONVOLUCIÓ PER A ENFOCAMENT / NITIDESA (SHARPEN)
+         */
+        function applySharpenFilter(ctx, w, h, amount) {
+            if (w < 3 || h < 3 || amount <= 0) return;
+            try {
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const src = imgData.data;
+                const copy = new Uint8ClampedArray(src);
+                const k = amount * 0.8;
+
+                for (let y = 1; y < h - 1; y++) {
+                    for (let x = 1; x < w - 1; x++) {
+                        const idx = (y * w + x) * 4;
+                        for (let c = 0; c < 3; c++) {
+                            const center = copy[idx + c] * (1 + 4 * k);
+                            const neighbors = (
+                                copy[idx - 4 + c] +
+                                copy[idx + 4 + c] +
+                                copy[idx - w * 4 + c] +
+                                copy[idx + w * 4 + c]
+                            ) * k;
+                            src[idx + c] = center - neighbors;
+                        }
+                    }
+                }
+                ctx.putImageData(imgData, 0, 0);
+            } catch (err) {
+                console.warn('Error aplicant nitidesa:', err);
+            }
+        }
+
+        if (window.self !== window.top) {
+            showFolderRestrictionNotice('Estàs utilitzant l\'app dins d\'un visor integrat (iframe/Web ZIP). Per seguretat, el navegador bloqueja obrir carpetes des d\'aquí i ho envia a "Baixades". Obre l\'app en una pestanya independent per triar qualsevol carpeta:', true);
+        } else if (!window.showDirectoryPicker) {
+            showFolderRestrictionNotice('El teu navegador (Firefox/Safari) no permet vincular carpetes directes per seguretat, però pots activar l\'opció de preguntar on desar cada fitxer.', false);
+        }
+
+        openStandaloneBtn.addEventListener('click', () => {
+            try {
+                if (window.location.href && !window.location.href.startsWith('about:')) {
+                    window.open(window.location.href, '_blank');
+                } else {
+                    const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    window.open(url, '_blank');
+                }
+            } catch (err) {
+                showToast('Descarrega el fitxer HTML i obre\'l amb doble clic a Chrome o Edge.', 'info');
+            }
+        });
+
+        els.pickFolderBtn.addEventListener('click', async () => {
+            if (!window.showDirectoryPicker) {
+                showFolderRestrictionNotice();
+                showToast('El teu navegador no admet vincular carpetes directament.', 'info');
+                return;
+            }
+            try {
+                const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                state.output.directoryHandle = handle;
+                els.selectedFolderName.textContent = `Carpeta: ${handle.name}`;
+                els.selectedFolderBox.classList.remove('hidden');
+                folderNoticeBox.classList.add('hidden');
+                updateBatchButtons();
+                showToast(`Carpeta "${handle.name}" vinculada per desar les imatges.`, 'success');
+            } catch (err) {
+                if (err.name === 'SecurityError' || err.name === 'NotAllowedError') {
+                    showFolderRestrictionNotice('El visor actual bloqueja el selector de carpetes. Prem el botó taronja per obrir-ho en una pestanya independent:', true);
+                    showToast('Bloquejat pel visor integrat: obre l\'app en una pestanya independent.', 'info');
+                } else if (err.name !== 'AbortError') {
+                    showFolderRestrictionNotice();
+                    showToast('No s\'ha pogut obrir el selector de carpetes. S\'usarà la descàrrega estàndard.', 'info');
+                }
+            }
+        });
+
+        els.clearFolderBtn.addEventListener('click', () => {
+            state.output.directoryHandle = null;
+            els.selectedFolderBox.classList.add('hidden');
+            updateBatchButtons();
+        });
+
+        /**
+         * MOTOR DE RENDERITZAT D'ALTA QUALITAT MULTI-PAS (SENSE PÈRDUA DE NITIDESA)
+         */
+        function resampleImageHighQuality(img, targetW, targetH) {
+            let curW = img.naturalWidth;
+            let curH = img.naturalHeight;
+
+            let srcCanvas = document.createElement('canvas');
+            srcCanvas.width = curW;
+            srcCanvas.height = curH;
+            let srcCtx = srcCanvas.getContext('2d');
+            srcCtx.imageSmoothingEnabled = true;
+            srcCtx.imageSmoothingQuality = 'high';
+            srcCtx.drawImage(img, 0, 0, curW, curH);
+
+            // Reducció progressiva en passos de màxim el 50% per evitar aliasing o pèrdua de detall
+            while (curW * 0.5 > targetW && curH * 0.5 > targetH) {
+                const nextW = Math.max(targetW, Math.floor(curW * 0.5));
+                const nextH = Math.max(targetH, Math.floor(curH * 0.5));
+                const stepCanvas = document.createElement('canvas');
+                stepCanvas.width = nextW;
+                stepCanvas.height = nextH;
+                const stepCtx = stepCanvas.getContext('2d');
+                stepCtx.imageSmoothingEnabled = true;
+                stepCtx.imageSmoothingQuality = 'high';
+                stepCtx.drawImage(srcCanvas, 0, 0, curW, curH, 0, 0, nextW, nextH);
+                srcCanvas = stepCanvas;
+                curW = nextW;
+                curH = nextH;
+            }
+
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = targetW;
+            outCanvas.height = targetH;
+            const outCtx = outCanvas.getContext('2d');
+            outCtx.imageSmoothingEnabled = true;
+            outCtx.imageSmoothingQuality = 'high';
+
+            // Aplicar filtres de color, brillantor, contrast, grisos i sèpia
+            const e = state.effects;
+            outCtx.filter = `brightness(${e.brightness}%) contrast(${e.contrast}%) saturate(${e.saturate}%) grayscale(${e.grayscale}%) sepia(${e.sepia}%)`;
+            outCtx.drawImage(srcCanvas, 0, 0, curW, curH, 0, 0, targetW, targetH);
+            outCtx.filter = 'none';
+
+            // Aplicar convolució d'enfocament (Sharpen) si està activat
+            if (e.sharpen > 0) {
+                applySharpenFilter(outCtx, targetW, targetH, e.sharpen / 100);
+            }
+
+            // Eliminar el fons automàticament si està activat
+            if (e.removeBg) {
+                applyAutoBackgroundRemoval(outCtx, targetW, targetH);
+            }
+
+            // Aplicar màscara d'aigua si està activada
+            if (state.watermark.enabled) {
+                drawWatermark(outCtx, targetW, targetH);
+            }
+
+            return outCanvas;
+        }
+
+        /**
+         * ALGORITME LOCAL D'ELIMINACIÓ AUTOMÀTICA DE FONS (SENSE ENVIAR DADES)
+         * Detecta automàticament els colors del perímetre, segmenta amb BFS perceptual
+         * i aplica suavitzat de vores (alpha feathering) perquè quedi en PNG transparent.
+         */
+        function applyAutoBackgroundRemoval(ctx, w, h) {
+            try {
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const data = imgData.data;
+                const totalPixels = w * h;
+                if (totalPixels === 0) return;
+
+                function perceptualDist(r1, g1, b1, r2, g2, b2) {
+                    const rMean = (r1 + r2) * 0.5;
+                    const dr = r1 - r2;
+                    const dg = g1 - g2;
+                    const db = b1 - b2;
+                    const dist = Math.sqrt(
+                        (2 + rMean / 256) * dr * dr +
+                        4 * dg * dg +
+                        (2 + (255 - rMean) / 256) * db * db
+                    );
+                    return dist / 7.65; // Escala normalitzada 0..100
+                }
+
+                // 1. Obtenir colors de referència del fons (automàtic per vores o manual)
+                const bgColors = [];
+                if (state.effects.removeBgAutoColor) {
+                    const samples = [];
+                    const cornerSize = Math.max(2, Math.min(8, Math.floor(Math.min(w, h) * 0.03)));
+                    const corners = [
+                        [0, 0],
+                        [w - cornerSize, 0],
+                        [0, h - cornerSize],
+                        [w - cornerSize, h - cornerSize]
+                    ];
+                    for (const [cx, cy] of corners) {
+                        for (let dy = 0; dy < cornerSize; dy++) {
+                            for (let dx = 0; dx < cornerSize; dx++) {
+                                const px = Math.min(w - 1, Math.max(0, cx + dx));
+                                const py = Math.min(h - 1, Math.max(0, cy + dy));
+                                const idx = (py * w + px) * 4;
+                                if (data[idx + 3] > 20) {
+                                    samples.push([data[idx], data[idx + 1], data[idx + 2]]);
+                                }
+                            }
+                        }
+                    }
+
+                    // Mostrejar també punts de les 4 vores exteriors
+                    const stepX = Math.max(1, Math.floor(w / 24));
+                    const stepY = Math.max(1, Math.floor(h / 24));
+                    for (let x = 0; x < w; x += stepX) {
+                        const topIdx = x * 4;
+                        const botIdx = ((h - 1) * w + x) * 4;
+                        if (data[topIdx + 3] > 20) samples.push([data[topIdx], data[topIdx + 1], data[topIdx + 2]]);
+                        if (data[botIdx + 3] > 20) samples.push([data[botIdx], data[botIdx + 1], data[botIdx + 2]]);
+                    }
+                    for (let y = 0; y < h; y += stepY) {
+                        const leftIdx = (y * w) * 4;
+                        const rightIdx = (y * w + (w - 1)) * 4;
+                        if (data[leftIdx + 3] > 20) samples.push([data[leftIdx], data[leftIdx + 1], data[leftIdx + 2]]);
+                        if (data[rightIdx + 3] > 20) samples.push([data[rightIdx], data[rightIdx + 1], data[rightIdx + 2]]);
+                    }
+
+                    // Agrupar mostres similars en clústers dominants
+                    const clusters = [];
+                    for (const [r, g, b] of samples) {
+                        let matched = false;
+                        for (const cl of clusters) {
+                            if (perceptualDist(r, g, b, cl.r / cl.count, cl.g / cl.count, cl.b / cl.count) < 12) {
+                                cl.r += r;
+                                cl.g += g;
+                                cl.b += b;
+                                cl.count++;
+                                matched = true;
+                                break;
+                            }
+                        }
+                        if (!matched) {
+                            clusters.push({ r, g, b, count: 1 });
+                        }
+                    }
+
+                    clusters.sort((a, b) => b.count - a.count);
+                    const minVotes = Math.max(2, Math.floor(samples.length * 0.08));
+                    for (const cl of clusters.slice(0, 4)) {
+                        if (cl.count >= minVotes || bgColors.length === 0) {
+                            bgColors.push([cl.r / cl.count, cl.g / cl.count, cl.b / cl.count]);
+                        }
+                    }
+                } else {
+                    const hex = state.effects.removeBgColor.replace('#', '');
+                    const r = parseInt(hex.substring(0, 2), 16) || 255;
+                    const g = parseInt(hex.substring(2, 4), 16) || 255;
+                    const b = parseInt(hex.substring(4, 6), 16) || 255;
+                    bgColors.push([r, g, b]);
+                }
+
+                if (bgColors.length === 0) return;
+
+                const tolerance = state.effects.removeBgTolerance;
+                const softMargin = Math.max(6, tolerance * 0.35);
+                const minDistArr = new Float32Array(totalPixels);
+
+                for (let i = 0; i < totalPixels; i++) {
+                    const idx = i * 4;
+                    const r = data[idx];
+                    const g = data[idx + 1];
+                    const b = data[idx + 2];
+                    let best = 100;
+                    for (let c = 0; c < bgColors.length; c++) {
+                        const d = perceptualDist(r, g, b, bgColors[c][0], bgColors[c][1], bgColors[c][2]);
+                        if (d < best) best = d;
+                    }
+                    minDistArr[i] = best;
+                }
+
+                // 2. Màscara binària de fons (1 = fons, 0 = primer pla)
+                const isBg = new Uint8Array(totalPixels);
+
+                if (state.effects.removeBgMode === 'global') {
+                    for (let i = 0; i < totalPixels; i++) {
+                        if (minDistArr[i] <= tolerance) isBg[i] = 1;
+                    }
+                } else {
+                    // BFS connectat des de les 4 vores exteriors
+                    const queue = new Int32Array(totalPixels);
+                    let head = 0;
+                    let tail = 0;
+
+                    function trySeed(pIdx) {
+                        if (!isBg[pIdx] && minDistArr[pIdx] <= tolerance) {
+                            isBg[pIdx] = 1;
+                            queue[tail++] = pIdx;
+                        }
+                    }
+
+                    for (let x = 0; x < w; x++) {
+                        trySeed(x);
+                        trySeed((h - 1) * w + x);
+                    }
+                    for (let y = 1; y < h - 1; y++) {
+                        trySeed(y * w);
+                        trySeed(y * w + (w - 1));
+                    }
+
+                    const edgeJumpLimit = tolerance * 0.65 + 7;
+                    while (head < tail) {
+                        const cur = queue[head++];
+                        const cx = cur % w;
+                        const cy = (cur - cx) / w;
+                        const cIdx = cur * 4;
+                        const cr = data[cIdx];
+                        const cg = data[cIdx + 1];
+                        const cb = data[cIdx + 2];
+
+                        const neighbors = [];
+                        if (cx > 0) neighbors.push(cur - 1);
+                        if (cx < w - 1) neighbors.push(cur + 1);
+                        if (cy > 0) neighbors.push(cur - w);
+                        if (cy < h - 1) neighbors.push(cur + w);
+
+                        for (let n = 0; n < neighbors.length; n++) {
+                            const nIdx = neighbors[n];
+                            if (isBg[nIdx] || minDistArr[nIdx] > tolerance) continue;
+                            const p4 = nIdx * 4;
+                            const stepDiff = perceptualDist(cr, cg, cb, data[p4], data[p4 + 1], data[p4 + 2]);
+                            if (stepDiff <= edgeJumpLimit) {
+                                isBg[nIdx] = 1;
+                                queue[tail++] = nIdx;
+                            }
+                        }
+                    }
+                }
+
+                // 3. Aplicar transparència i suavitzat de vores (feathering)
+                const alphaMask = new Float32Array(totalPixels);
+                for (let i = 0; i < totalPixels; i++) {
+                    if (isBg[i]) {
+                        alphaMask[i] = 0;
+                    } else if (minDistArr[i] < tolerance + softMargin) {
+                        // Transició suau a la frontera de color
+                        const ratio = Math.max(0, Math.min(1, (minDistArr[i] - tolerance) / softMargin));
+                        alphaMask[i] = 0.25 + 0.75 * ratio;
+                    } else {
+                        alphaMask[i] = 1;
+                    }
+                }
+
+                const featherRadius = state.effects.removeBgFeather;
+                if (featherRadius > 0) {
+                    const blurred = new Float32Array(alphaMask);
+                    for (let pass = 0; pass < featherRadius; pass++) {
+                        const prev = new Float32Array(blurred);
+                        for (let y = 1; y < h - 1; y++) {
+                            for (let x = 1; x < w - 1; x++) {
+                                const idx = y * w + x;
+                                if (isBg[idx]) continue; // Mantenir el fons completament transparent
+                                const sum =
+                                    prev[idx] * 4 +
+                                    prev[idx - 1] * 2 +
+                                    prev[idx + 1] * 2 +
+                                    prev[idx - w] * 2 +
+                                    prev[idx + w] * 2 +
+                                    prev[idx - w - 1] +
+                                    prev[idx - w + 1] +
+                                    prev[idx + w - 1] +
+                                    prev[idx + w + 1];
+                                blurred[idx] = Math.min(alphaMask[idx], sum / 16);
+                            }
+                        }
+                    }
+                    for (let i = 0; i < totalPixels; i++) {
+                        data[i * 4 + 3] = Math.round(data[i * 4 + 3] * blurred[i]);
+                    }
+                } else {
+                    for (let i = 0; i < totalPixels; i++) {
+                        data[i * 4 + 3] = Math.round(data[i * 4 + 3] * alphaMask[i]);
+                    }
+                }
+
+                ctx.putImageData(imgData, 0, 0);
+            } catch (err) {
+                console.warn('Error eliminant el fons automàticament:', err);
+            }
+        }
+
+        function drawWatermark(ctx, w, h) {
+            const wm = state.watermark;
+            ctx.save();
+            ctx.globalAlpha = wm.opacity / 100;
+            const margin = Math.max(12, Math.round(Math.min(w, h) * 0.03));
+
+            if (wm.type === 'text' && wm.text.trim()) {
+                const fontSize = Math.max(12, Math.round(Math.min(w, h) * (wm.size / 100)));
+                ctx.font = `600 ${fontSize}px Inter, system-ui, sans-serif`;
+                ctx.textBaseline = 'middle';
+
+                if (wm.position === 'tiled') {
+                    ctx.translate(w / 2, h / 2);
+                    ctx.rotate(-Math.PI / 6);
+                    const stepX = ctx.measureText(wm.text).width + fontSize * 3;
+                    const stepY = fontSize * 4.5;
+                    const diag = Math.hypot(w, h);
+                    ctx.fillStyle = wm.color;
+                    ctx.textAlign = 'center';
+                    for (let y = -diag; y <= diag; y += stepY) {
+                        for (let x = -diag; x <= diag; x += stepX) {
+                            ctx.fillText(wm.text, x, y);
+                        }
+                    }
+                } else {
+                    const metrics = ctx.measureText(wm.text);
+                    const padX = Math.round(fontSize * 0.55);
+                    const padY = Math.round(fontSize * 0.35);
+                    const boxW = metrics.width + padX * 2;
+                    const boxH = fontSize + padY * 2;
+                    const pos = getWatermarkCoords(wm.position, w, h, boxW, boxH, margin);
+
+                    if (wm.bgEnabled) {
+                        ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+                        ctx.beginPath();
+                        if (ctx.roundRect) {
+                            ctx.roundRect(pos.x, pos.y, boxW, boxH, Math.round(fontSize * 0.3));
+                        } else {
+                            ctx.rect(pos.x, pos.y, boxW, boxH);
+                        }
+                        ctx.fill();
+                    }
+                    ctx.fillStyle = wm.color;
+                    ctx.textAlign = 'left';
+                    ctx.fillText(wm.text, pos.x + padX, pos.y + boxH / 2);
+                }
+            } else if (wm.type === 'image' && wm.logoImg) {
+                const logoW = Math.max(24, Math.round(w * (wm.logoScale / 100)));
+                const logoH = Math.max(24, Math.round(logoW * (wm.logoImg.naturalHeight / wm.logoImg.naturalWidth)));
+
+                if (wm.position === 'tiled') {
+                    ctx.translate(w / 2, h / 2);
+                    ctx.rotate(-Math.PI / 6);
+                    const diag = Math.hypot(w, h);
+                    for (let y = -diag; y <= diag; y += logoH * 2.2) {
+                        for (let x = -diag; x <= diag; x += logoW * 1.8) {
+                            ctx.drawImage(wm.logoImg, x, y, logoW, logoH);
+                        }
+                    }
+                } else {
+                    const pos = getWatermarkCoords(wm.position, w, h, logoW, logoH, margin);
+                    ctx.drawImage(wm.logoImg, pos.x, pos.y, logoW, logoH);
+                }
+            }
+
+            ctx.restore();
+        }
+
+        function getWatermarkCoords(position, canvasW, canvasH, itemW, itemH, margin) {
+            let x = margin;
+            let y = margin;
+
+            if (position.includes('center') && !position.endsWith('left') && !position.endsWith('right')) {
+                x = (canvasW - itemW) / 2;
+            } else if (position.endsWith('right')) {
+                x = canvasW - itemW - margin;
+            }
+
+            if (position.startsWith('center')) {
+                y = (canvasH - itemH) / 2;
+            } else if (position.startsWith('bottom')) {
+                y = canvasH - itemH - margin;
+            }
+
+            return { x, y };
+        }
+
+        /**
+         * INJECCIÓ DE METADADES DPI BINÀRIES (JFIF PER A JPEG I pHYs PER A PNG)
+         */
+        async function injectDpiMetadata(blob, mime, dpi) {
+            const buffer = await blob.arrayBuffer();
+            const bytes = new Uint8Array(buffer);
+
+            if (mime === 'image/jpeg' && bytes.length > 20 && bytes[0] === 0xFF && bytes[1] === 0xD8) {
+                // Localitzar capçalera JFIF APP0 (FF E0 ... 'JFIF\0')
+                if (bytes[2] === 0xFF && bytes[3] === 0xE0 &&
+                    bytes[6] === 0x4A && bytes[7] === 0x46 && bytes[8] === 0x49 && bytes[9] === 0x46 && bytes[10] === 0x00) {
+                    const copy = new Uint8Array(bytes);
+                    copy[13] = 1; // Unitats: 1 = punts per polzada (DPI)
+                    copy[14] = (dpi >> 8) & 0xFF;
+                    copy[15] = dpi & 0xFF;
+                    copy[16] = (dpi >> 8) & 0xFF;
+                    copy[17] = dpi & 0xFF;
+                    return new Blob([copy], { type: mime });
+                }
+            } else if (mime === 'image/png' && bytes.length > 33) {
+                // Inserir chunk pHYs després de IHDR (byte 33)
+                const ppm = Math.round(dpi / 0.0254); // Píxels per metre
+                const chunk = new Uint8Array(21);
+                const view = new DataView(chunk.buffer);
+                view.setUint32(0, 9); // Longitud dades
+                chunk[4] = 0x70; chunk[5] = 0x48; chunk[6] = 0x59; chunk[7] = 0x73; // 'pHYs'
+                view.setUint32(8, ppm);
+                view.setUint32(12, ppm);
+                chunk[16] = 1; // Unitat: metre
+                const crc = crc32(chunk.subarray(4, 17));
+                view.setUint32(17, crc);
+
+                const result = new Uint8Array(bytes.length + chunk.length);
+                result.set(bytes.subarray(0, 33), 0);
+                result.set(chunk, 33);
+                result.set(bytes.subarray(33), 33 + chunk.length);
+                return new Blob([result], { type: mime });
+            }
+
+            return blob;
+        }
+
+        // Taula CRC32 per a PNG pHYs i arxius ZIP
+        const CRC32_TABLE = (() => {
+            const table = new Uint32Array(256);
+            for (let i = 0; i < 256; i++) {
+                let c = i;
+                for (let k = 0; k < 8; k++) {
+                    c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                }
+                table[i] = c;
+            }
+            return table;
+        })();
+
+        function crc32(uint8Arr) {
+            let crc = 0xFFFFFFFF;
+            for (let i = 0; i < uint8Arr.length; i++) {
+                crc = CRC32_TABLE[(crc ^ uint8Arr[i]) & 0xFF] ^ (crc >>> 8);
+            }
+            return (crc ^ 0xFFFFFFFF) >>> 0;
+        }
+
+        /**
+         * PROCESSAMENT D'UNA IMATGE INDIVIDUAL (CANVAS -> BLOB AMB DPI)
+         */
+        async function processSingleItem(item, customW = null, customH = null) {
+            const dims = computeTargetDimensionsForItem(item, customW, customH);
+            const canvas = resampleImageHighQuality(item.img, dims.width, dims.height);
+            const { mime } = getResolvedMimeAndExt(item);
+
+            // Si és JPEG i la imatge té transparència, omplim fons blanc per evitar fons negre
+            let exportCanvas = canvas;
+            if (mime === 'image/jpeg') {
+                exportCanvas = document.createElement('canvas');
+                exportCanvas.width = dims.width;
+                exportCanvas.height = dims.height;
+                const ctx = exportCanvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, dims.width, dims.height);
+                ctx.drawImage(canvas, 0, 0);
+            }
+
+            const rawBlob = await new Promise(resolve => {
+                exportCanvas.toBlob(resolve, mime, state.quality);
+            });
+            const finalBlob = await injectDpiMetadata(rawBlob, mime, state.dpi);
+            return { blob: finalBlob, canvas, width: dims.width, height: dims.height, mime };
+        }
+
+        /**
+         * PREVISUALITZACIÓ EN TEMPS REAL I COMPARADOR
+         */
+        function schedulePreviewUpdate() {
+            clearTimeout(state.previewTimeout);
+            els.processingBadge.classList.remove('hidden');
+            state.previewTimeout = setTimeout(renderPreview, 60);
+        }
+
+        async function renderPreview() {
+            const item = getActiveItem();
+            if (!item) {
+                els.processingBadge.classList.add('hidden');
+                return;
+            }
+
+            try {
+                const res = await processSingleItem(item, state.targetWidth, state.targetHeight);
+
+                // Dibuixar resultat al visor principal
+                els.previewCanvas.width = res.width;
+                els.previewCanvas.height = res.height;
+                const pCtx = els.previewCanvas.getContext('2d');
+                pCtx.drawImage(res.canvas, 0, 0);
+
+                // Dibuixar original escalat a la mateixa mida per al comparador
+                els.originalCanvas.width = res.width;
+                els.originalCanvas.height = res.height;
+                const oCtx = els.originalCanvas.getContext('2d');
+                oCtx.drawImage(item.img, 0, 0, res.width, res.height);
+
+                // Actualitzar estadístiques tècniques
+                els.statOrigDim.textContent = `${item.width} × ${item.height} px`;
+                els.statOrigSize.textContent = `(${formatBytes(item.size)})`;
+                els.statNewDim.textContent = `${res.width} × ${res.height} px`;
+                els.statScalePct.textContent = `(${Math.round((res.width / item.width) * 100)}%)`;
+                els.statNewSize.textContent = formatBytes(res.blob.size);
+
+                const diffPct = Math.round(((item.size - res.blob.size) / item.size) * 100);
+                if (diffPct > 0) {
+                    els.statSavings.textContent = `(-${diffPct}%)`;
+                    els.statSavings.className = 'ml-1 font-semibold text-emerald-600 dark:text-emerald-400';
+                } else if (diffPct < 0) {
+                    els.statSavings.textContent = `(+${Math.abs(diffPct)}%)`;
+                    els.statSavings.className = 'ml-1 font-semibold text-amber-600 dark:text-amber-400';
+                } else {
+                    els.statSavings.textContent = '(0%)';
+                }
+
+                const fmtShort = res.mime.split('/')[1].toUpperCase();
+                els.statDpiFormat.textContent = `${state.dpi} DPI · ${fmtShort}`;
+            } finally {
+                els.processingBadge.classList.add('hidden');
+            }
+        }
+
+        // Controls del comparador abans / després
+        els.toggleCompareBtn.addEventListener('click', () => {
+            state.compareMode = !state.compareMode;
+            els.compareOverlay.classList.toggle('hidden', !state.compareMode);
+            els.compareSliderLine.classList.toggle('hidden', !state.compareMode);
+            els.resultBadge.classList.toggle('hidden', !state.compareMode);
+            els.toggleCompareBtn.classList.toggle('border-indigo-500', state.compareMode);
+            els.toggleCompareBtn.classList.toggle('text-indigo-600', state.compareMode);
+        });
+
+        let draggingSlider = false;
+        function updateCompareSlider(clientX) {
+            const rect = els.canvasWrapper.getBoundingClientRect();
+            const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+            state.comparePos = pct;
+            els.compareOverlay.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+            els.compareSliderLine.style.left = `${pct}%`;
+        }
+
+        els.compareSliderLine.addEventListener('mousedown', () => { draggingSlider = true; });
+        window.addEventListener('mouseup', () => { draggingSlider = false; });
+        window.addEventListener('mousemove', (e) => {
+            if (draggingSlider) updateCompareSlider(e.clientX);
+        });
+        els.compareSliderLine.addEventListener('touchstart', () => { draggingSlider = true; }, { passive: true });
+        window.addEventListener('touchend', () => { draggingSlider = false; });
+        window.addEventListener('touchmove', (e) => {
+            if (draggingSlider && e.touches[0]) updateCompareSlider(e.touches[0].clientX);
+        }, { passive: true });
+
+        /**
+         * EXPORTACIÓ, DESAT A CARPETA I GENERADOR D'ARXIUS ZIP
+         */
+        function setBatchProgress(visible, current = 0, total = 1, label = 'Processant') {
+            els.batchProgressBox.classList.toggle('hidden', !visible);
+            if (visible) {
+                const pct = Math.round((current / total) * 100);
+                els.batchProgressLabel.textContent = `${label} (${current}/${total})...`;
+                els.batchProgressPct.textContent = `${pct}%`;
+                els.batchProgressBar.style.width = `${pct}%`;
+            }
+        }
+
+        function getUniqueFilename(filename, usedSet) {
+            if (!usedSet.has(filename)) {
+                usedSet.add(filename);
+                return filename;
+            }
+            const dotIdx = filename.lastIndexOf('.');
+            const base = dotIdx > 0 ? filename.substring(0, dotIdx) : filename;
+            const ext = dotIdx > 0 ? filename.substring(dotIdx) : '';
+            let counter = 2;
+            while (usedSet.has(`${base}_${counter}${ext}`)) {
+                counter++;
+            }
+            const unique = `${base}_${counter}${ext}`;
+            usedSet.add(unique);
+            return unique;
+        }
+
+        function triggerBrowserDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+        }
+
+        async function writeBlobToDirectoryHandle(dirHandle, filename, blob) {
+            const fileHandle = await dirHandle.getFileHandle(filename, { create: true });
+            const writable = await fileHandle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+        }
+
+        async function saveBlobWithPickerOrDownload(blob, filename, mimeDescription, mimeType, ext) {
+            if (window.showSaveFilePicker) {
+                try {
+                    const handle = await window.showSaveFilePicker({
+                        suggestedName: filename,
+                        types: [{
+                            description: mimeDescription,
+                            accept: { [mimeType]: [`.${ext}`] }
+                        }]
+                    });
+                    const writable = await handle.createWritable();
+                    await writable.write(blob);
+                    await writable.close();
+                    return 'picked';
+                } catch (err) {
+                    if (err.name === 'AbortError') return 'aborted';
+                    if (err.name === 'SecurityError' || err.name === 'NotAllowedError') {
+                        showFolderRestrictionNotice('Per triar carpeta directament des de l\'app, obre-la en una pestanya independent o activa "Pregunta on desar cada fitxer" al teu navegador:', window.self !== window.top);
+                    }
+                }
+            } else {
+                showFolderRestrictionNotice();
+            }
+            triggerBrowserDownload(blob, filename);
+            return 'downloaded';
+        }
+
+        // Constructor natiu d'arxius ZIP sense dependències externes (Store / CRC32)
+        function buildUncompressedZip(entries) {
+            const encoder = new TextEncoder();
+            const localChunks = [];
+            const centralChunks = [];
+            let offset = 0;
+
+            for (const entry of entries) {
+                const nameBytes = encoder.encode(entry.filename);
+                const data = entry.data;
+                const crc = crc32(data);
+
+                const localHeader = new Uint8Array(30 + nameBytes.length);
+                const lView = new DataView(localHeader.buffer);
+                lView.setUint32(0, 0x04034b50, true);
+                lView.setUint16(4, 20, true);
+                lView.setUint16(6, 0x0800, true); // UTF-8 flag
+                lView.setUint16(8, 0, true);      // Store (sense recompressió)
+                lView.setUint16(10, 0, true);
+                lView.setUint16(12, 0, true);
+                lView.setUint32(14, crc, true);
+                lView.setUint32(18, data.length, true);
+                lView.setUint32(22, data.length, true);
+                lView.setUint16(26, nameBytes.length, true);
+                lView.setUint16(28, 0, true);
+                localHeader.set(nameBytes, 30);
+
+                localChunks.push(localHeader, data);
+
+                const centralHeader = new Uint8Array(46 + nameBytes.length);
+                const cView = new DataView(centralHeader.buffer);
+                cView.setUint32(0, 0x02014b50, true);
+                cView.setUint16(4, 20, true);
+                cView.setUint16(6, 20, true);
+                cView.setUint16(8, 0x0800, true);
+                cView.setUint16(10, 0, true);
+                cView.setUint16(12, 0, true);
+                cView.setUint16(14, 0, true);
+                cView.setUint32(16, crc, true);
+                cView.setUint32(20, data.length, true);
+                cView.setUint32(24, data.length, true);
+                cView.setUint16(28, nameBytes.length, true);
+                cView.setUint16(30, 0, true);
+                cView.setUint16(32, 0, true);
+                cView.setUint16(34, 0, true);
+                cView.setUint16(36, 0, true);
+                cView.setUint32(38, 0, true);
+                cView.setUint32(42, offset, true);
+                centralHeader.set(nameBytes, 46);
+
+                centralChunks.push(centralHeader);
+                offset += localHeader.length + data.length;
+            }
+
+            const centralSize = centralChunks.reduce((acc, c) => acc + c.length, 0);
+            const eocd = new Uint8Array(22);
+            const eView = new DataView(eocd.buffer);
+            eView.setUint32(0, 0x06054b50, true);
+            eView.setUint16(4, 0, true);
+            eView.setUint16(6, 0, true);
+            eView.setUint16(8, entries.length, true);
+            eView.setUint16(10, entries.length, true);
+            eView.setUint32(12, centralSize, true);
+            eView.setUint32(16, offset, true);
+            eView.setUint16(20, 0, true);
+
+            return new Blob([...localChunks, ...centralChunks, eocd], { type: 'application/zip' });
+        }
+
+        // Botó "Desar com a..."
+        els.saveAsBtn.addEventListener('click', async () => {
+            if (state.files.length === 0) return;
+            els.saveAsBtn.disabled = true;
+            els.processAndSaveBtn.disabled = true;
+
+            try {
+                if (state.files.length === 1) {
+                    const item = state.files[0];
+                    const res = await processSingleItem(item, state.targetWidth, state.targetHeight);
+                    const filename = generateOutputFilename(item, 0);
+                    const { ext } = getResolvedMimeAndExt(item);
+                    const status = await saveBlobWithPickerOrDownload(res.blob, filename, 'Imatge processada', res.mime, ext);
+                    if (status === 'picked') {
+                        showToast(`Imatge desada com a "${filename}" a la carpeta triada!`, 'success');
+                    } else if (status === 'downloaded') {
+                        showToast('Descarregat (per triar carpeta, obre l\'app fora del visor o activa "Pregunta on desar" al navegador).', 'info');
+                    }
+                } else {
+                    const total = state.files.length;
+                    const usedNames = new Set();
+                    const entries = [];
+                    for (let i = 0; i < total; i++) {
+                        setBatchProgress(true, i + 1, total, 'Preparant lot');
+                        await new Promise(r => setTimeout(r, 0));
+                        const item = state.files[i];
+                        const isCurrent = i === state.activeIndex;
+                        const res = await processSingleItem(item, isCurrent ? state.targetWidth : null, isCurrent ? state.targetHeight : null);
+                        const filename = getUniqueFilename(generateOutputFilename(item, i), usedNames);
+                        entries.push({ filename, data: new Uint8Array(await res.blob.arrayBuffer()) });
+                    }
+                    const zipBlob = buildUncompressedZip(entries);
+                    const status = await saveBlobWithPickerOrDownload(zipBlob, 'lot_imatges_redimensionades.zip', 'Arxiu ZIP del lot', 'application/zip', 'zip');
+                    if (status === 'picked') {
+                        showToast('Lot ZIP desat a la ubicació escollida!', 'success');
+                    } else if (status === 'downloaded') {
+                        showToast('ZIP descarregat (per triar carpeta, obre l\'app fora del visor o activa "Pregunta on desar").', 'info');
+                    }
+                }
+            } finally {
+                setBatchProgress(false);
+                els.saveAsBtn.disabled = false;
+                els.processAndSaveBtn.disabled = false;
+            }
+        });
+
+        // Botó principal: Desar una imatge o processar tot el lot
+        els.processAndSaveBtn.addEventListener('click', async () => {
+            if (state.files.length === 0) return;
+            els.processAndSaveBtn.disabled = true;
+            els.saveAsBtn.disabled = true;
+            els.downloadZipBtn.disabled = true;
+
+            try {
+                const total = state.files.length;
+                const usedNames = new Set();
+
+                for (let i = 0; i < total; i++) {
+                    if (total > 1) {
+                        setBatchProgress(true, i + 1, total, 'Processant');
+                        await new Promise(r => setTimeout(r, 0));
+                    }
+                    const item = state.files[i];
+                    const isCurrent = i === state.activeIndex;
+                    const res = await processSingleItem(
+                        item,
+                        isCurrent ? state.targetWidth : null,
+                        isCurrent ? state.targetHeight : null
+                    );
+                    const filename = getUniqueFilename(generateOutputFilename(item, i), usedNames);
+
+                    if (state.output.directoryHandle) {
+                        await writeBlobToDirectoryHandle(state.output.directoryHandle, filename, res.blob);
+                    } else {
+                        triggerBrowserDownload(res.blob, filename);
+                        if (total > 1) await new Promise(r => setTimeout(r, 140));
+                    }
+                }
+
+                if (state.output.directoryHandle) {
+                    showToast(`${total} ${total === 1 ? 'imatge desada' : 'imatges desades'} dins "${state.output.directoryHandle.name}"!`, 'success');
+                } else {
+                    showToast(`${total} ${total === 1 ? 'imatge descarregada' : 'imatges descarregades'} correctament!`, 'success');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('S\'ha produït un error durant el processament.', 'error');
+            } finally {
+                setBatchProgress(false);
+                els.processAndSaveBtn.disabled = false;
+                els.saveAsBtn.disabled = false;
+                els.downloadZipBtn.disabled = false;
+            }
+        });
+
+        // Botó descarregar tot el lot en un únic ZIP
+        els.downloadZipBtn.addEventListener('click', async () => {
+            if (state.files.length === 0) return;
+            els.processAndSaveBtn.disabled = true;
+            els.saveAsBtn.disabled = true;
+            els.downloadZipBtn.disabled = true;
+
+            try {
+                const total = state.files.length;
+                const usedNames = new Set();
+                const entries = [];
+
+                for (let i = 0; i < total; i++) {
+                    setBatchProgress(true, i + 1, total, 'Empaquetant ZIP');
+                    await new Promise(r => setTimeout(r, 0));
+                    const item = state.files[i];
+                    const isCurrent = i === state.activeIndex;
+                    const res = await processSingleItem(
+                        item,
+                        isCurrent ? state.targetWidth : null,
+                        isCurrent ? state.targetHeight : null
+                    );
+                    const filename = getUniqueFilename(generateOutputFilename(item, i), usedNames);
+                    entries.push({
+                        filename,
+                        data: new Uint8Array(await res.blob.arrayBuffer())
+                    });
+                }
+
+                const zipBlob = buildUncompressedZip(entries);
+                triggerBrowserDownload(zipBlob, 'lot_imatges_redimensionades.zip');
+                showToast(`Arxiu ZIP amb ${total} imatges descarregat!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Error creant l\'arxiu ZIP.', 'error');
+            } finally {
+                setBatchProgress(false);
+                els.processAndSaveBtn.disabled = false;
+                els.saveAsBtn.disabled = false;
+                els.downloadZipBtn.disabled = false;
+            }
+        });
+
+        /**
+         * AJUSTAMENT BÀSIC RECOMANAT PER A WEB EN 1 CLIC (1280px · 85% · 72 DPI)
+         */
+        const applyWebPresetBtn = document.getElementById('applyWebPresetBtn');
+        const resetOriginalPresetBtn = document.getElementById('resetOriginalPresetBtn');
+        const webPresetBadge = document.getElementById('webPresetBadge');
+
+        applyWebPresetBtn.addEventListener('click', () => {
+            state.resizeMode = 'width';
+            state.targetWidth = 1280;
+            els.sizePresetSelect.value = '1280px';
+            setAspectLock(true);
+
+            state.quality = 0.85;
+            els.qualityPresetSelect.value = '0.85';
+            els.qualityNumeric.value = 85;
+
+            setDpi(72);
+
+            recalculateDimensionsFromState();
+            updateFilenamePreview();
+            schedulePreviewUpdate();
+
+            webPresetBadge.classList.remove('hidden');
+            showToast('Ajustament Bàsic Web aplicat: 1280 px d\'amplada, 85% qualitat i 72 DPI.', 'success');
+        });
+
+        resetOriginalPresetBtn.addEventListener('click', () => {
+            state.resizeMode = 'percent';
+            state.scalePercent = 100;
+            els.sizePresetSelect.value = '100';
+            setAspectLock(true);
+
+            state.quality = 0.95;
+            els.qualityPresetSelect.value = '0.95';
+            els.qualityNumeric.value = 95;
+
+            setDpi(300);
+
+            recalculateDimensionsFromState();
+            updateFilenamePreview();
+            schedulePreviewUpdate();
+
+            webPresetBadge.classList.add('hidden');
+            showToast('Paràmetres restablerts a la mida original (100%).', 'info');
+        });
+
+        /**
+         * TOOLTIPS INFORMATIUS EN PASSAR EL RATOLÍ PER SOBRE DE LES ICONES (i)
+         */
+        const hoverTooltip = document.getElementById('hoverTooltip');
+
+        function positionTooltip(targetEl) {
+            const text = targetEl.getAttribute('data-tip');
+            if (!text) return;
+            hoverTooltip.textContent = text;
+            hoverTooltip.classList.remove('opacity-0');
+            hoverTooltip.classList.add('opacity-100');
+
+            const rect = targetEl.getBoundingClientRect();
+            const tipRect = hoverTooltip.getBoundingClientRect();
+            const margin = 10;
+
+            let left = rect.left + rect.width / 2 - tipRect.width / 2;
+            left = Math.max(margin, Math.min(window.innerWidth - tipRect.width - margin, left));
+
+            let top = rect.top - tipRect.height - 8;
+            if (top < margin) {
+                top = rect.bottom + 8;
+            }
+
+            hoverTooltip.style.left = `${Math.round(left)}px`;
+            hoverTooltip.style.top = `${Math.round(top)}px`;
+        }
+
+        function hideTooltip() {
+            hoverTooltip.classList.remove('opacity-100');
+            hoverTooltip.classList.add('opacity-0');
+        }
+
+        document.addEventListener('mouseover', (e) => {
+            const tipTarget = e.target.closest('[data-tip]');
+            if (tipTarget) {
+                positionTooltip(tipTarget);
+            }
+        });
+
+        document.addEventListener('mouseout', (e) => {
+            const tipTarget = e.target.closest('[data-tip]');
+            if (tipTarget && (!e.relatedTarget || !tipTarget.contains(e.relatedTarget))) {
+                hideTooltip();
+            }
+        });
+
+        document.addEventListener('focusin', (e) => {
+            const tipTarget = e.target.closest('[data-tip]');
+            if (tipTarget) positionTooltip(tipTarget);
+        });
+
+        document.addEventListener('focusout', (e) => {
+            if (e.target.closest('[data-tip]')) hideTooltip();
+        });
+
+        /**
+         * MANUAL D'ÚS INTEGRAT (OBRIR, TANCAR I FILTRAR SECCIONS)
+         */
+        const manualModal = document.getElementById('manualModal');
+        const openManualBtn = document.getElementById('openManualBtn');
+        const closeManualBtn = document.getElementById('closeManualBtn');
+        const closeManualFooterBtn = document.getElementById('closeManualFooterBtn');
+
+        function openManual() {
+            hideTooltip();
+            manualModal.classList.remove('hidden');
+        }
+
+        function closeManual() {
+            manualModal.classList.add('hidden');
+        }
+
+        openManualBtn.addEventListener('click', openManual);
+        closeManualBtn.addEventListener('click', closeManual);
+        closeManualFooterBtn.addEventListener('click', closeManual);
+        manualModal.addEventListener('click', (e) => {
+            if (e.target === manualModal) closeManual();
+        });
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !manualModal.classList.contains('hidden')) {
+                closeManual();
+            }
+        });
+
+        document.querySelectorAll('.manual-cat-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const cat = btn.dataset.manualCat;
+                document.querySelectorAll('.manual-cat-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-indigo-600', 'text-white', 'font-semibold');
+                    b.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300', 'font-medium');
+                });
+                btn.classList.add('active', 'bg-indigo-600', 'text-white', 'font-semibold');
+                btn.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300', 'font-medium');
+
+                document.querySelectorAll('[data-manual-section]').forEach(sec => {
+                    const show = cat === 'all' || sec.dataset.manualSection === cat;
+                    sec.classList.toggle('hidden', !show);
+                });
+            });
+        });
+
+        /**
+         * SELECTOR DE PALETES DE COLORS DE LA INTERFÍCIE
+         */
+        const NEUTRAL_STONE = {
+            50: '250 250 249', 100: '245 245 244', 200: '231 229 228', 300: '214 211 209',
+            400: '168 162 158', 500: '120 113 108', 600: '87 83 78', 700: '68 64 60',
+            800: '41 37 36', 900: '28 25 23', 950: '12 10 9'
+        };
+
+        const NEUTRAL_ZINC = {
+            50: '250 250 250', 100: '244 244 245', 200: '228 228 231', 300: '212 212 216',
+            400: '161 161 170', 500: '113 113 122', 600: '82 82 91', 700: '63 63 70',
+            800: '39 39 42', 900: '24 24 27', 950: '9 9 11'
+        };
+
+        const COLOR_THEMES = {
+            emerald: {
+                name: 'Maragda Studio',
+                ring: 'ring-emerald-600',
+                neutral: NEUTRAL_STONE,
+                brand: {
+                    50: '236 253 245', 100: '209 250 229', 200: '167 243 208', 300: '110 231 183',
+                    400: '52 211 153', 500: '16 185 129', 600: '5 150 105', 700: '4 120 87',
+                    800: '6 95 70', 900: '6 78 59', 950: '2 44 34'
+                },
+                brand2: {
+                    50: '240 253 250', 500: '20 184 166', 600: '13 148 136', 700: '15 118 110'
+                }
+            },
+            terracotta: {
+                name: 'Terracota i Coure',
+                ring: 'ring-orange-600',
+                neutral: NEUTRAL_STONE,
+                brand: {
+                    50: '255 247 237', 100: '255 237 213', 200: '254 215 170', 300: '253 186 116',
+                    400: '251 146 60', 500: '249 115 22', 600: '234 88 12', 700: '194 65 12',
+                    800: '154 52 18', 900: '124 45 18', 950: '67 20 7'
+                },
+                brand2: {
+                    50: '254 242 242', 500: '239 68 68', 600: '220 38 38', 700: '185 28 28'
+                }
+            },
+            rose: {
+                name: 'Borgonya i Rubí',
+                ring: 'ring-rose-600',
+                neutral: NEUTRAL_ZINC,
+                brand: {
+                    50: '255 241 242', 100: '255 228 230', 200: '254 205 211', 300: '253 164 175',
+                    400: '251 113 133', 500: '244 63 94', 600: '225 29 72', 700: '190 18 60',
+                    800: '159 18 57', 900: '136 19 55', 950: '76 5 25'
+                },
+                brand2: {
+                    50: '253 242 248', 500: '236 72 153', 600: '219 39 119', 700: '190 24 93'
+                }
+            },
+            cyan: {
+                name: 'Oceà Petroli',
+                ring: 'ring-cyan-700',
+                neutral: NEUTRAL_ZINC,
+                brand: {
+                    50: '236 254 255', 100: '207 250 254', 200: '165 243 252', 300: '103 232 249',
+                    400: '34 211 238', 500: '6 182 212', 600: '8 145 178', 700: '14 116 144',
+                    800: '21 94 117', 900: '22 78 99', 950: '8 51 68'
+                },
+                brand2: {
+                    50: '240 249 255', 500: '14 165 233', 600: '2 132 199', 700: '3 105 161'
+                }
+            },
+            amber: {
+                name: 'Or Fotogràfic',
+                ring: 'ring-amber-700',
+                neutral: NEUTRAL_STONE,
+                brand: {
+                    50: '255 251 235', 100: '254 243 199', 200: '253 230 138', 300: '252 211 77',
+                    400: '251 191 36', 500: '245 158 11', 600: '217 119 6', 700: '180 83 9',
+                    800: '146 64 14', 900: '120 53 15', 950: '69 26 3'
+                },
+                brand2: {
+                    50: '254 252 232', 500: '234 179 8', 600: '202 138 4', 700: '161 98 7'
+                }
+            }
+        };
+
+        const ALL_PALETTE_RINGS = Object.values(COLOR_THEMES).map(t => t.ring);
+
+        function applyColorPalette(paletteKey, announce = false) {
+            const theme = COLOR_THEMES[paletteKey] || COLOR_THEMES.emerald;
+            const rootStyle = document.documentElement.style;
+
+            Object.entries(theme.brand).forEach(([shade, rgb]) => {
+                rootStyle.setProperty(`--brand-${shade}`, rgb);
+            });
+            Object.entries(theme.brand2).forEach(([shade, rgb]) => {
+                rootStyle.setProperty(`--brand2-${shade}`, rgb);
+            });
+            Object.entries(theme.neutral).forEach(([shade, rgb]) => {
+                rootStyle.setProperty(`--neutral-${shade}`, rgb);
+            });
+
+            document.querySelectorAll('.palette-swatch').forEach(btn => {
+                const isSelected = btn.dataset.palette === paletteKey;
+                btn.classList.remove(
+                    'ring-2', 'ring-offset-2', 'ring-offset-slate-50', 'dark:ring-offset-slate-800',
+                    'opacity-75', 'hover:opacity-100',
+                    ...ALL_PALETTE_RINGS
+                );
+                if (isSelected) {
+                    btn.classList.add('ring-2', 'ring-offset-2', 'ring-offset-slate-50', 'dark:ring-offset-slate-800', theme.ring);
+                } else {
+                    btn.classList.add('opacity-75', 'hover:opacity-100');
+                }
+            });
+
+            try {
+                localStorage.setItem('pixelclar_palette', paletteKey);
+            } catch (e) {
+                // Ignorar si l'emmagatzematge local està restringit al visor
+            }
+
+            if (announce) {
+                showToast(`Paleta de colors canviada a: ${theme.name}`, 'info');
+            }
+        }
+
+        document.querySelectorAll('.palette-swatch').forEach(btn => {
+            btn.addEventListener('click', () => {
+                applyColorPalette(btn.dataset.palette, true);
+            });
+        });
+
+        // Restaurar paleta guardada si existeix
+        try {
+            const savedPalette = localStorage.getItem('pixelclar_palette');
+            if (savedPalette && COLOR_THEMES[savedPalette]) {
+                applyColorPalette(savedPalette, false);
+            }
+        } catch (e) {
+            // Continuar amb la paleta per defecte (Maragda Studio)
+        }
+    </script>
+</body>
+</html>
